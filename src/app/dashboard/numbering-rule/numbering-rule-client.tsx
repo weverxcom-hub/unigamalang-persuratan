@@ -201,7 +201,8 @@ export function NumberingRuleClient() {
           <CardDescription>
             Dipasang ke semua unit pada daftar di bawah. <code>[SEQ]</code> nomor urut tanpa nol,{" "}
             <code>[NO]</code> tiga digit, <code>[UNIT_CODE]</code>, <code>[TYPE_CODE]</code>,{" "}
-            <code>[ROMAN_MONTH]</code>, <code>[YEAR]</code>.
+            <code>[MONTH]</code> bulan angka (1–12), <code>[ROMAN_MONTH]</code> bulan Romawi,{" "}
+            <code>[YEAR]</code>.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

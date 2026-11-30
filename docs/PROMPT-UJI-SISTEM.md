@@ -40,7 +40,7 @@ Akun WR1, WR2, BAU, FEB, Prodi Manajemen, dan staf FEB hanya ada bila `FORMAT_SU
 ### Aturan penomoran yang diharapkan
 
 - Sebelum aturan baru diterapkan: `001/ST/UNIGA/XI/2026` (nomor tiga digit / jenis / unit / bulan Romawi / tahun).
-- Sesudah diterapkan: `12/UNIGA.WR1/ST/2026` (nomor tanpa nol di depan / unit berawalan UNIGA / jenis / tahun). Tahun mengikuti tanggal hari ini.
+- Sesudah diterapkan: `12/UNIGA.WR1/ST/11/2026` (nomor tanpa nol di depan / unit berawalan UNIGA / jenis / bulan angka / tahun). Tahun mengikuti tanggal hari ini.
 - Nomor urut berjalan terpisah per unit, per jenis surat, per tahun.
 - Unit di luar daftar baru (misalnya `YAS`, `FH`) tetap memakai format lama.
 - Nomor yang sudah terbit tidak pernah berubah.
@@ -58,11 +58,11 @@ Kerjakan berurutan. Untuk tiap skenario catat: langkah, hasil yang terlihat (sal
 **B. Halaman Aturan Penomoran (super admin)**
 1. Buka Aturan Penomoran. Bila `FORMAT_SUDAH_DITERAPKAN` = `ya`: harapan tertulis "Sudah diterapkan pada … oleh superadmin@unigamalang.ac.id", tabel Unit "0 dibuat, 0 diubah, 40 tetap", tombol bertuliskan "Tidak ada perubahan" dan tidak bisa diklik. Bila `tidak`: harapan "Belum diterapkan", ada baris "Diubah dari FE", "Diubah dari EDAR/UND/UMUM", dan bagian "Tidak disentuh" berisi YAS, FH, FIK, FS, FT.
 2. Ubah template menjadi `[SEQ]/[UNIT_CODE]/[YEAR]`. Harapan: pesan merah "Template harus memuat kode jenis ([TYPE_CODE])" dan tombol tidak bisa diklik.
-3. Klik "Kembalikan ke bawaan". Harapan: template kembali `[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[YEAR]` dan tiga contoh nomor tampil, termasuk `12/UNIGA.WR1/ST/<tahun>`.
+3. Klik "Kembalikan ke bawaan". Harapan: template kembali `[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[MONTH]/[YEAR]` dan tiga contoh nomor tampil, termasuk `12/UNIGA.WR1/ST/1/<tahun>`.
 4. Hanya bila `FORMAT_SUDAH_DITERAPKAN` = `tidak`: klik "Terapkan aturan baru", ketik `terapkan` (huruf kecil). Harapan: tombol Terapkan tetap tidak bisa diklik. Ganti menjadi `TERAPKAN`, klik Terapkan. Harapan: status berubah menjadi "Sudah diterapkan", lalu tabel menunjukkan semua baris "Tetap". Setelah itu muat ulang halaman setelah dua menit sebelum skenario C.
 
 **C. Membuat nomor surat (inti pengujian)**
-1. Sebagai `admin.wr1`, buka Buat Nomor Surat. Harapan: teks di atas form "Format yang berlaku: [SEQ]/[UNIT_CODE]/[TYPE_CODE]/[YEAR]"; unit terkunci `UNIGA.WR1`.
+1. Sebagai `admin.wr1`, buka Buat Nomor Surat. Harapan: teks di atas form "Format yang berlaku: [SEQ]/[UNIT_CODE]/[TYPE_CODE]/[MONTH]/[YEAR]"; unit terkunci `UNIGA.WR1`.
 2. Pilih jenis Surat Tugas. Catat pratinjau nomor. Harapan: berbentuk `<n>/UNIGA.WR1/ST/<tahun>` tanpa nol di depan dan tanpa tanda "—" di depannya.
 3. Isi Perihal dan Tujuan, klik Alokasikan Nomor. Harapan: nomor yang terbit sama dengan pratinjau; status menunggu bukti.
 4. Ulangi sekali lagi. Harapan: nomor urut naik satu.

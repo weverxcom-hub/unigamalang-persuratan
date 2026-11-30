@@ -27,7 +27,7 @@ Nomor surat sekarang tidak menunjukkan penerbitnya dengan jelas (surat Wakil Rek
 
 ## Bentuk nomor
 
-Template bawaan: `[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[YEAR]`, contoh `12/UNIGA.WR1/ST/2027`.
+Template bawaan: `[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[YEAR]`, contoh `12/UNIGA.WR1/ST/2027`. **Diubah 30-11-2026:** bulan angka ditambahkan sebelum tahun → `[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[MONTH]/[YEAR]`, contoh `12/UNIGA.WR1/ST/1/2027`.
 
 - Unsur UNIGA dipertahankan (keputusan pemilik proyek): Rektor `UNIGA`, unit lain `UNIGA.<KODE>`, jenjang dipisah titik (`UNIGA.FEB.MN`). Daftar 40 kode mengikuti draf presentasi 12 Oktober 2026.
 - Kode jenis mengikuti Revisi 1 (20 kode: SK, ST, SE, SU, SP, ND, SD, SPR, SKET, SPN, SKU, BA, PGM, PKS, MEMO, SOP, PER, NTL, LAP, TS).

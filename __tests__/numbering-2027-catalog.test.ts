@@ -48,9 +48,9 @@ describe("2027 catalog", () => {
   });
   it("renders example numbers from a template", () => {
     expect(exampleNumbers(TEMPLATE_2027, 2027)).toEqual([
-      "12/UNIGA.WR1/ST/2027",
-      "34/UNIGA/SK/2027",
-      "112/UNIGA.FEB.MN/SKET/2027",
+      "12/UNIGA.WR1/ST/1/2027",
+      "34/UNIGA/SK/1/2027",
+      "112/UNIGA.FEB.MN/SKET/1/2027",
     ]);
   });
   it("recognises FE as today's code for the economics faculty", () => {

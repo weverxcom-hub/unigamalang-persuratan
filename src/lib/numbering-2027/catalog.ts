@@ -13,7 +13,9 @@ export interface CatalogEntry {
   aliases: string[];
 }
 
-export const TEMPLATE_2027 = "[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[YEAR]";
+// Month (1-12, no leading zero) before the year, e.g. 12/UNIGA.WR1/ST/1/2027.
+// Display only: counters still run per (unit, letter type, year).
+export const TEMPLATE_2027 = "[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[MONTH]/[YEAR]";
 
 const UNIT_PREFIX = "UNIGA.";
 

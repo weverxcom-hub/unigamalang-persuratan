@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatExample, formatSequence, renderFormat, validateNumberTemplate } from "@/lib/format";
+import { TEMPLATE_2027 } from "@/lib/numbering-2027/catalog";
 
 const NEW = "[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[YEAR]";
 const OLD = "[NO]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]";
@@ -8,6 +9,11 @@ const ctx = { sequence: 12, unitCode: "UNIGA.WR1", letterTypeCode: "ST", month: 
 describe("renderFormat", () => {
   it("renders the 2027 template without padding", () => {
     expect(renderFormat(NEW, ctx)).toBe("12/UNIGA.WR1/ST/2027");
+  });
+  it("renders the 2027 default with the month before the year", () => {
+    expect(renderFormat(TEMPLATE_2027, ctx)).toBe("12/UNIGA.WR1/ST/1/2027");
+    expect(renderFormat(TEMPLATE_2027, { ...ctx, month: 11, year: 2026 })).toBe("12/UNIGA.WR1/ST/11/2026");
+    expect(validateNumberTemplate(TEMPLATE_2027)).toBeNull();
   });
   it("renders the legacy template with the new unit code", () => {
     expect(renderFormat(OLD, ctx)).toBe("012/ST/UNIGA.WR1/I/2027");
