@@ -205,6 +205,45 @@ export default async function PanduanPage() {
         </Card>
       </section>
 
+      {/* ─────────────────────── Arsip Lama ────────────────────────────────── */}
+      <section className="space-y-3">
+        <h2 className="text-xl font-semibold">Arsip Lama</h2>
+        <Card>
+          <CardContent className="space-y-3 p-4 text-sm">
+            <p>
+              Menu <strong>Arsip Lama</strong> menyimpan surat yang dibuat sebelum sistem
+              penomoran ini dipakai (termasuk rekap SK BP3M 1987–2026) sebagai bukti jangka
+              panjang. Arsip Lama terpisah dari Pengarsipan: tidak memakai nomor urut surat baru
+              dan tidak masuk laporan.
+            </p>
+            <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+              <li>
+                <strong>Menambah:</strong> Super Admin (semua unit) dan Admin Unit (unitnya
+                sendiri), lewat tombol <strong>Tambah surat lama</strong>. Isi juga lokasi
+                dokumen fisiknya, lalu unggah pindaian (PDF atau gambar, maks. 25 MB).
+              </li>
+              <li>
+                <strong>Melihat:</strong> semua akun di unit tersebut. Catatan bertanda{" "}
+                <strong>Rahasia</strong> hanya terlihat oleh Admin Unit dan Super Admin.
+              </li>
+              <li>
+                <strong>Sidik jari (SHA-256):</strong> kode unik berkas saat diunggah. Tombol{" "}
+                <strong>Periksa keutuhan</strong> membuktikan berkas belum berubah sejak diunggah.
+                Dokumen kertas aslinya tetap penting.
+              </li>
+              <li>
+                <strong>Mengganti berkas:</strong> isi alasan penggantian (min. 10 karakter) lalu{" "}
+                <strong>Ganti berkas</strong>. Versi lama tetap ada di Riwayat versi.
+              </li>
+            </ul>
+            <p className="rounded-md bg-amber-500/10 px-3 py-2 text-amber-700 dark:text-amber-400">
+              Tidak ada yang bisa dihapus. Super Admin bisa <strong>menarik</strong> catatan yang
+              keliru dengan alasan; catatan yang ditarik dibekukan dan tidak bisa dikembalikan.
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
       {/* ─────────────────────── 4. Legend Status ──────────────────────────── */}
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Legend Status Arsip</h2>

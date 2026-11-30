@@ -22,7 +22,7 @@ import {
   Inbox,
   Send,
   FileBarChart2,
-  ShieldAlert,
+  Archive,
   ListOrdered,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
@@ -53,6 +53,7 @@ const PRIMARY_NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/generate", label: "Buat Nomor Surat", icon: Hash },
   { href: "/dashboard/archives", label: "Pengarsipan", icon: FileStack },
+  { href: "/dashboard/arsip-lama", label: "Arsip Lama", icon: Archive },
   { href: "/dashboard/dispositions", label: "Disposisi", icon: Send },
   { href: "/dashboard/reports", label: "Laporan", icon: FileBarChart2 },
 ];
@@ -87,7 +88,6 @@ const MASTER_DATA_NAV: NavItem[] = [
 const SYSTEM_NAV: NavItem[] = [
   { href: "/dashboard/tickets", label: "Tiket Laporan", icon: Inbox },
   { href: "/dashboard/audit", label: "Audit Log", icon: History },
-  { href: "/dashboard/legacy-decrees", label: "Review SK Legacy", icon: ShieldAlert },
 ];
 
 // Apply notification badges from server-fetched counters to the nav items by

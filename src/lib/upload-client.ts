@@ -205,3 +205,61 @@ export function assetToProofBody(asset: UploadedAsset): Record<string, unknown> 
     fileDataUrl: asset.fileDataUrl,
   };
 }
+
+// Arsip Lama (old-letter scans): PDF and images only, Drive only, 25 MB.
+// Mirrors OLD_ARCHIVE_MIME / OLD_ARCHIVE_MAX_BYTES in src/lib/arsip-lama/upload.ts
+// (that module is server-side; the lists are duplicated on purpose).
+const OLD_ARCHIVE_CLIENT_MIME = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/gif",
+];
+const OLD_ARCHIVE_CLIENT_MAX_BYTES = 25 * 1024 * 1024;
+
+/**
+ * Upload an old-letter scan straight to the private Drive folder and return
+ * the Drive file id, to be attached with POST /api/arsip-lama/[id]/files.
+ * No Blob or inline fallback: an old archive file must live in Drive.
+ */
+export async function uploadOldArchiveFile(file: File): Promise<{ fileId: string }> {
+  if (!OLD_ARCHIVE_CLIENT_MIME.includes(file.type)) {
+    throw new UploadError("Hanya PDF atau gambar yang diperbolehkan untuk arsip lama.");
+  }
+  if (file.size > OLD_ARCHIVE_CLIENT_MAX_BYTES) {
+    throw new UploadError("Ukuran berkas melebihi 25MB.");
+  }
+
+  const initRes = await fetch("/api/arsip-lama/upload-init", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: file.name, mimeType: file.type, size: file.size }),
+  });
+  if (initRes.status === 501) {
+    throw new UploadError("Google Drive belum dikonfigurasi; arsip lama tidak bisa diunggah.");
+  }
+  if (!initRes.ok) {
+    const data = await initRes.json().catch(() => ({}));
+    throw new UploadError(data.error || "Gagal membuka sesi upload Drive");
+  }
+  const { uploadUrl } = (await initRes.json()) as { uploadUrl: string };
+
+  let putRes: Response;
+  try {
+    putRes = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: file,
+    });
+  } catch {
+    throw new UploadError("Gagal mengunggah ke Google Drive. Periksa koneksi lalu coba lagi.");
+  }
+  if (!putRes.ok) {
+    throw new UploadError(`Gagal mengunggah ke Drive (HTTP ${putRes.status})`);
+  }
+  const meta = (await putRes.json().catch(() => ({}))) as ResumablePutResponse;
+  if (!meta.id) throw new UploadError("Drive tidak mengembalikan ID file");
+  return { fileId: meta.id };
+}
