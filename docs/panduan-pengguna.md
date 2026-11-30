@@ -14,6 +14,7 @@ berjalan otomatis, terpusat, dan dapat ditelusuri.
 2. [Dashboard](#2-dashboard)
 3. [Alur Membuat Nomor Surat](#3-alur-membuat-nomor-surat)
 4. [Pengarsipan Surat](#4-pengarsipan-surat)
+   - [Arsip Lama](#arsip-lama)
 5. [Panduan per Peran](#5-panduan-per-peran)
 6. [Tips Praktis](#6-tips-praktis)
 7. [Tanya Jawab Singkat](#7-tanya-jawab-singkat)
@@ -124,6 +125,30 @@ Gunakan tombol **Arsipkan Surat (Lama / Masuk)** jika:
 
 Isi formulir: arah surat, unit, jenis, nomor (boleh manual), perihal, pengirim/tujuan,
 tanggal, dan lampiran foto/scan. Jika lampiran diunggah, arsip langsung berstatus **Terbit**.
+
+### Arsip Lama
+
+Menu **Arsip Lama** menyimpan surat yang dibuat sebelum sistem penomoran ini dipakai
+(termasuk rekap SK BP3M 1987–2026) sebagai bukti jangka panjang. Arsip Lama terpisah
+dari Pengarsipan: tidak memakai nomor urut surat baru dan tidak masuk laporan.
+
+- **Siapa bisa menambah:** Super Admin (semua unit) dan Admin Unit (unitnya sendiri).
+- **Siapa bisa melihat:** semua akun di unit tersebut; catatan bertanda **Rahasia** hanya
+  terlihat oleh Admin Unit dan Super Admin.
+- **Menambah surat lama:** klik **Tambah surat lama**, isi jenis, unit, arah, nomor (kosongkan
+  bila tidak bernomor), tanggal atau catatan tanggal (mis. "sekitar Maret 1998"), perihal,
+  tujuan/pengirim, **lokasi dokumen fisik**, asal pindaian, lalu unggah pindaian (PDF atau
+  gambar, maks. 25 MB; surat berhalaman banyak dijadikan satu PDF).
+- **Sidik jari (SHA-256):** kode unik berkas saat diunggah. Tombol **Periksa keutuhan**
+  membuktikan berkas di penyimpanan belum berubah sejak diunggah. Dokumen kertas aslinya tetap
+  penting, karena itu isi lokasi dokumen fisiknya.
+- **Mengganti berkas:** di halaman detail, isi alasan penggantian (min. 10 karakter) lalu
+  **Ganti berkas**. Versi lama tetap tersimpan di **Riwayat versi**.
+- **Tidak ada yang dihapus:** catatan dan berkas tidak bisa dihapus. Super Admin bisa
+  **menarik** catatan yang keliru (dengan alasan); catatan yang ditarik dibekukan dan tidak
+  bisa dikembalikan. Semua perubahan tercatat di **Riwayat perubahan**.
+- **Publik:** hanya SK dan Surat Edaran yang tidak rahasia yang bisa ditampilkan Super Admin
+  di pencarian publik.
 
 ---
 
