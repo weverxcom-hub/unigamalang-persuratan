@@ -6,7 +6,7 @@ Rancangan: `docs/superpowers/specs/2026-11-13-aturan-penomoran-2027-design.md`.
 
 Format baru dipasang dari halaman **Aturan Penomoran** (menu Super admin, `/dashboard/numbering-rule`). Selama tombol **Terapkan aturan baru** belum ditekan, aplikasi berjalan persis seperti sebelumnya.
 
-Bentuk nomor bawaan: `[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[YEAR]`, contoh `12/UNIGA.WR1/ST/2027`.
+Bentuk nomor bawaan: `[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[ROMAN_MONTH]/[YEAR]`, contoh `12/UNIGA.WR1/ST/I/2027` (bulan Romawi I–XII sebelum tahun; bulan ditambahkan 30-11-2026 atas saran rapat, diganti ke Romawi 05-12-2026 — usulan sementara, menunggu konfirmasi kampus). Bulan hanya tampilan: nomor urut tetap berjalan per tahun, tidak kembali ke 1 tiap bulan.
 
 Saat diterapkan, dalam satu transaksi:
 
@@ -47,7 +47,7 @@ Bila tidak ingin menyalin data produksi (data asli ikut tampil di layar presenta
    - menerbitkan 4 surat format sekarang (`001/ST/UNIGA/XI/2026`),
    - menerapkan aturan baru seperti tombol Terapkan,
    - membuat akun admin WR1, WR2, BAU, FEB, Prodi Manajemen, dan staf FEB,
-   - menerbitkan 10 surat format baru (`1/UNIGA.WR1/ST/2026`, `1/UNIGA.WR2/ST/2026`, ...).
+   - menerbitkan 10 surat format baru (`1/UNIGA.WR1/ST/XI/2026`, `1/UNIGA.WR2/ST/XI/2026`, ...).
 5. Buka log build pertama dan cari baris "Demo password (generated, only shown once". Itu kata sandi `superadmin@unigamalang.ac.id`, dan semua akun demo memakai kata sandi yang sama. Simpan; build berikutnya tidak menampilkannya lagi dengan benar.
 
 `db:seed-demo` menolak jalan bila database berisi lebih dari 50 surat yang bukan surat contoh, sehingga tidak bisa tidak sengaja mengisi data produksi. Menjalankannya ulang tidak menambah apa pun. Bisa juga dijalankan dari komputer: `DEMO_SEED_CONFIRM=demo npm run db:seed-demo` dengan `DATABASE_URL`/`DIRECT_URL` mengarah ke database demo.

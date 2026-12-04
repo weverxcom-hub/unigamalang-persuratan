@@ -13,7 +13,9 @@ export interface CatalogEntry {
   aliases: string[];
 }
 
-export const TEMPLATE_2027 = "[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[YEAR]";
+// Month in Roman numerals (I-XII) before the year, e.g. 12/UNIGA.WR1/ST/I/2027.
+// Display only: counters still run per (unit, letter type, year).
+export const TEMPLATE_2027 = "[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[ROMAN_MONTH]/[YEAR]";
 
 const UNIT_PREFIX = "UNIGA.";
 
@@ -123,7 +125,7 @@ const EXAMPLES = [
   { sequence: 112, unitCode: "UNIGA.FEB.MN", letterTypeCode: "SKET" },
 ];
 
-/** Three sample numbers showing what `template` produces. */
-export function exampleNumbers(template: string, year: number): string[] {
-  return EXAMPLES.map((e) => renderFormat(template, { ...e, month: 1, year }));
+/** Three sample numbers showing what `template` produces (month defaults to January). */
+export function exampleNumbers(template: string, year: number, month = 1): string[] {
+  return EXAMPLES.map((e) => renderFormat(template, { ...e, month, year }));
 }
