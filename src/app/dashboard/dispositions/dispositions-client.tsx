@@ -313,7 +313,9 @@ function DispositionDetailDialog({
 
   return (
     <Dialog open={!!disposition} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* Wider than the default sm:max-w-lg: the footer holds up to four
+          actions, which overflowed sideways in a narrow dialog. */}
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Detail Disposisi</DialogTitle>
           <DialogDescription>
@@ -388,7 +390,7 @@ function DispositionDetailDialog({
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="sm:flex-wrap">
           <Button asChild variant="outline">
             <Link href={`/dashboard/archives/${disposition.archiveId}/receipt`} target="_blank">
               Lihat Tanda Terima

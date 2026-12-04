@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, toRoman } from "@/lib/utils";
+import { displayArchiveNumber } from "@/lib/draft-number";
 import { ArrowRight, FileStack, Hash, Building2, Users2, Inbox, Send, Clock, AlertTriangle } from "lucide-react";
 import { redirect } from "next/navigation";
 
@@ -267,7 +268,7 @@ export default async function DashboardHome() {
                   <li key={a.id} className="flex items-center justify-between py-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <code className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">{a.number}</code>
+                        <code className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">{displayArchiveNumber(a.number)}</code>
                         <Badge
                           variant={
                             a.status === "ISSUED"
