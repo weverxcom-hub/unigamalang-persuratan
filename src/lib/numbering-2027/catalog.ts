@@ -125,7 +125,7 @@ const EXAMPLES = [
   { sequence: 112, unitCode: "UNIGA.FEB.MN", letterTypeCode: "SKET" },
 ];
 
-/** Three sample numbers showing what `template` produces. */
-export function exampleNumbers(template: string, year: number): string[] {
-  return EXAMPLES.map((e) => renderFormat(template, { ...e, month: 1, year }));
+/** Three sample numbers showing what `template` produces (month defaults to January). */
+export function exampleNumbers(template: string, year: number, month = 1): string[] {
+  return EXAMPLES.map((e) => renderFormat(template, { ...e, month, year }));
 }

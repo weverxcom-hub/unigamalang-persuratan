@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { validateNumberTemplate } from "@/lib/format";
 import { exampleNumbers, TEMPLATE_2027 } from "@/lib/numbering-2027/catalog";
+import { getJakartaParts } from "@/lib/timezone";
 import type { ApplyPlan, PlanStep } from "@/lib/numbering-2027/plan";
 
 const CONFIRM_WORD = "TERAPKAN";
@@ -164,7 +165,7 @@ export function NumberingRuleClient() {
     ...plan.untouchedUnits.map((u) => ({ ...u, kind: "Unit" })),
     ...plan.untouchedLetterTypes.map((t) => ({ ...t, kind: "Jenis surat" })),
   ];
-  const year = new Date().getFullYear();
+  const { year, month } = getJakartaParts();
 
   return (
     <div className="space-y-6">
@@ -232,7 +233,7 @@ export function NumberingRuleClient() {
             <div>
               <p className="text-sm text-muted-foreground">Contoh hasil:</p>
               <ul className="mt-1 space-y-0.5 font-mono text-sm">
-                {exampleNumbers(template, year).map((n) => (
+                {exampleNumbers(template, year, month).map((n) => (
                   <li key={n}>{n}</li>
                 ))}
               </ul>
