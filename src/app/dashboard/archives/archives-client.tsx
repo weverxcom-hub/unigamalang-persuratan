@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatDate } from "@/lib/utils";
+import { displayArchiveNumber } from "@/lib/draft-number";
 import Link from "next/link";
 import {
   Archive as ArchiveIcon,
@@ -460,7 +461,7 @@ export function ArchivesClient({
                 <div key={a.id} className="rounded-md border bg-background p-3 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <code className="rounded bg-muted px-2 py-0.5 text-xs font-semibold break-all">
-                      {a.number}
+                      {displayArchiveNumber(a.number)}
                     </code>
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                       {a.isInsert && (
@@ -588,7 +589,7 @@ export function ArchivesClient({
                     <TableRow key={a.id}>
                       <TableCell className="text-xs text-muted-foreground">{formatDate(a.date)}</TableCell>
                       <TableCell>
-                        <code className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">{a.number}</code>
+                        <code className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">{displayArchiveNumber(a.number)}</code>
                       </TableCell>
                       <TableCell className="max-w-[240px] truncate font-medium" title={a.subject}>
                         {a.subject}
@@ -972,7 +973,7 @@ function RejectArchiveDialog({
           <DialogDescription>
             {archive ? (
               <>
-                Menolak arsip <code className="rounded bg-muted px-1 py-0.5">{archive.number}</code> —{" "}
+                Menolak arsip <code className="rounded bg-muted px-1 py-0.5">{displayArchiveNumber(archive.number)}</code> —{" "}
                 <em>{archive.subject}</em>. Arsip akan dihapus (soft-delete) dan nomor tidak akan
                 dialokasikan.
               </>
@@ -1403,7 +1404,7 @@ function ProofViewDialog({
         <DialogHeader>
           <DialogTitle>Bukti Surat</DialogTitle>
           <DialogDescription>
-            {archive?.number} &mdash; {archive?.subject}
+            {archive ? displayArchiveNumber(archive.number) : ""} &mdash; {archive?.subject}
           </DialogDescription>
         </DialogHeader>
         {loading ? (
