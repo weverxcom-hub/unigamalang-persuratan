@@ -10,6 +10,7 @@ import { GoogleButton } from "./google-button";
 import { getSession } from "@/lib/auth";
 import { ssoAvailable } from "@/lib/sso-client";
 import { googleAuthAvailable } from "@/lib/google-auth";
+import { REGISTRATION_CLOSED_MESSAGE, registrationDisabled } from "@/lib/registration";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function LoginPage({
   const { error } = await searchParams;
   const googleError = error ? GOOGLE_ERRORS[error] : undefined;
   const google = googleAuthAvailable();
+  const registrationClosed = registrationDisabled();
   // Already-active session => skip the form. getSession also rejects
   // soft-deleted users so they fall through to the form (and won't loop).
   const session = await getSession();
@@ -93,12 +95,18 @@ export default async function LoginPage({
             <Suspense fallback={<div className="h-40" />}>
               <LoginForm />
             </Suspense>
-            <p className="mt-4 text-center text-sm text-muted-foreground">
-              Belum punya akun?{" "}
-              <Link href="/register" className="font-medium text-primary hover:underline">
-                Daftar di sini
-              </Link>
-            </p>
+            {registrationClosed ? (
+              <p className="mt-4 text-center text-sm text-muted-foreground">
+                Belum punya akun? {REGISTRATION_CLOSED_MESSAGE}
+              </p>
+            ) : (
+              <p className="mt-4 text-center text-sm text-muted-foreground">
+                Belum punya akun?{" "}
+                <Link href="/register" className="font-medium text-primary hover:underline">
+                  Daftar di sini
+                </Link>
+              </p>
+            )}
           </CardContent>
         </Card>
       </main>

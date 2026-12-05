@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ALLOWED_EMAIL_DOMAIN, isAllowedEmail, registerUser, setSessionCookie, toSessionPayload } from "@/lib/auth";
 import { checkRegisterRate, rateLimitResponse } from "@/lib/rate-limit";
 import { PASSWORD_REGEX, PASSWORD_HINT } from "@/lib/password-policy";
+import { registrationDisabled } from "@/lib/registration";
 
 const schema = z.object({
   name: z.string().min(2, "Nama minimal 2 karakter"),
@@ -16,13 +17,12 @@ const schema = z.object({
 
 /**
  * Self-registration can be disabled by setting REGISTRATION_DISABLED=true
- * in the environment. When disabled, only Super Admin can create accounts
- * (via /api/users POST). This is the recommended setting for production.
+ * in the environment (see src/lib/registration.ts). When disabled, only
+ * Super Admin can create accounts (via /api/users POST). This is the
+ * recommended setting for production.
  */
-const REGISTRATION_DISABLED = process.env.REGISTRATION_DISABLED === "true";
-
 export async function POST(req: Request) {
-  if (REGISTRATION_DISABLED) {
+  if (registrationDisabled()) {
     return NextResponse.json(
       { error: "Pendaftaran mandiri dinonaktifkan. Hubungi Super Admin untuk pembuatan akun." },
       { status: 403 }
