@@ -283,7 +283,7 @@ export default async function PanduanPage() {
               variant="destructive"
               label="Melewati Batas"
               code="OVERDUE"
-              desc="PENDING_PROOF lebih dari 3 hari → otomatis di-mark OVERDUE oleh sistem."
+              desc="PENDING_PROOF lebih dari 14 hari → otomatis di-mark OVERDUE oleh sistem."
             />
             <StatusLegend
               variant="destructive"

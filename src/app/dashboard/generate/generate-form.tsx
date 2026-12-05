@@ -621,7 +621,11 @@ export function GenerateForm({
         <div className="rounded-lg border border-dashed bg-muted/40 px-4 py-3">
           <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
-            {isInsert ? "Format nomor sisipan (hanya kolom angka di bawah yang dapat diketik):" : "Nomor yang akan dihasilkan:"}
+            {isInsert
+              ? "Format nomor sisipan (hanya kolom angka di bawah yang dapat diketik):"
+              : isUser
+              ? "Format nomor — nomor urut diberikan saat Admin Unit menyetujui:"
+              : "Nomor yang akan dihasilkan:"}
           </div>
           <div className="flex flex-wrap items-center gap-1 font-mono text-sm sm:text-base">
             {templateSplit.prefix && (
@@ -640,12 +644,21 @@ export function GenerateForm({
               />
             ) : (
               <span className="rounded bg-background px-2 py-0.5 font-semibold">
-                {loadingPreview ? "…" : previewSeq != null ? formatSequence(selectedUnit?.formatTemplate ?? "", previewSeq) : "—"}
+                {/* A USER's draft gets its real sequence only on approval (see
+                    src/lib/draft-number.ts), so never show them a number they
+                    won't receive. */}
+                {isUser
+                  ? "…"
+                  : loadingPreview
+                  ? "…"
+                  : previewSeq != null
+                  ? formatSequence(selectedUnit?.formatTemplate ?? "", previewSeq)
+                  : "—"}
               </span>
             )}
             <span className="select-none text-muted-foreground">{templateSplit.suffix}</span>
           </div>
-          {!isInsert && previewNumber && (
+          {!isInsert && !isUser && previewNumber && (
             <p className="mt-2 text-xs text-muted-foreground">
               Pratinjau lengkap: <code className="text-foreground">{previewNumber}</code>
             </p>
