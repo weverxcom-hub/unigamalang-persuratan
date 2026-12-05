@@ -63,5 +63,10 @@
     "tsx": "^4.21.0",
     "typescript": "^5",
     "vitest": "^4.1.7"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.34"
+    }
   }
 }
