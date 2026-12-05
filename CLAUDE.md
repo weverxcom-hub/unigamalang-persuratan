@@ -1,0 +1,58 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Sistem Manajemen Persuratan Universitas Gajayana Malang (official short name **UNIGAMALANG**; unit code prefix `UNIGA`). Next.js 15 App Router + Prisma 6 (Postgres on Neon) + Tailwind/shadcn, deployed on Vercel. UI text, docs, logs and user-facing errors are in **Indonesian**; code identifiers and code comments are in English.
+
+## Commands
+
+```bash
+npm run dev                 # local dev server (needs DATABASE_URL, DIRECT_URL, AUTH_SECRET in .env.local)
+npm test                    # vitest run (all of __tests__/)
+npx vitest run __tests__/format.test.ts        # one file
+npx vitest run -t "renders the 2027"           # one test by name
+npx tsc --noEmit -p .                          # type check
+npx eslint --no-eslintrc -c .eslintrc.json src __tests__   # lint (see note)
+npm run build               # prisma migrate deploy + generate + next build (touches the DB in DATABASE_URL!)
+npm run db:seed             # LOCAL ONLY: units, letter types, demo accounts (prints a generated password once)
+DEMO_SEED_CONFIRM=demo npm run db:seed-demo     # demo database only; refuses a DB with >50 non-demo letters
+```
+
+- To build without touching a database: `DATABASE_URL=postgresql://u:p@localhost:5432/db DIRECT_URL=$DATABASE_URL npx next build`.
+- `npm run lint` (`next lint`) can pick up a parent folder's `.eslintrc.json` when the repo sits inside another project or a worktree; use the `eslint --no-eslintrc` form above.
+- On the BAU Windows machine the checkout lives under `D:\#BAU CLAUDE\…`. **Vite/Vitest cannot resolve modules under a path containing `#`** ("Cannot find module '/__tests__/…'"); junctions and `subst` drives don't help because Vite resolves the real path. Run tests from a copy in a `#`-free folder with its own `npm ci` (tsc, eslint and next build work in place).
+- Tests are pure unit tests (no DB): Prisma-touching logic is tested by extracting pure helpers (e.g. `src/lib/draft-number.ts`, `src/lib/numbering-2027/plan.ts`, `src/lib/registration.ts`) or by mocking `@/lib/prisma`.
+
+## Architecture
+
+**Auth.** Custom JWT (jose, HS256) in the `unigamalang_session` cookie, 7-day expiry. `getSession()` (`src/lib/auth.ts`, React `cache()`d) also checks the DB: deactivated users (`deletedAt`) and stale `sessionVersion` (bumped on role/unit/password change) are rejected. `src/middleware.ts` only gates `/dashboard` and does Origin checks on mutating `/api` calls — every route handler must still call `getSession()` and scope by role. Roles: `SUPER_ADMIN` (all units), `ADMIN_UNIT` (own unit), `USER` (own unit, submits drafts only). Login: email+password, Google OAuth (`src/lib/google-auth.ts`, production domain only) and an external SSO gateway (`src/lib/sso-client.ts`). `REGISTRATION_DISABLED=true` closes self-sign-up (`src/lib/registration.ts`, used by the API and the landing/login/register pages). Password reset only serves `@unigamalang.ac.id` addresses.
+
+**Numbering (the core).** `allocateNextNumber()` in `src/lib/numbering.ts` upserts+increments `NumberingSequence` keyed by **(unitId, letterTypeId, year)** inside a transaction — the README's "per (unit, year)" is outdated. The string is rendered from the unit's `formatTemplate` by `renderFormat()` (`src/lib/format.ts`; tokens `[SEQ]` unpadded, `[NO]` 3-digit, `[UNIT_CODE]`, `[TYPE_CODE]`, `[ROMAN_MONTH]`, `[MONTH]`, `[YEAR]`). Year/month always come from `getJakartaParts()` (`src/lib/timezone.ts`) — never `new Date().getMonth()` server-side (Vercel runs UTC; `TZ` is a reserved env var there). `Archive.number` is globally `@unique`, including VOID and soft-deleted rows, so a number is never reused.
+- USER submissions get a placeholder `DRAF-XXXXXXXXXXXX` (`draftPlaceholderNumber()`) and status `PENDING`; the real number is allocated only on approval (`PATCH /api/archives/[id]`), so drafts never leave gaps. Show placeholders through `displayArchiveNumber()` ("Menunggu nomor").
+- Manual numbers: INCOMING letters (sender's number) and OUTGOING *sisipan* (`isInsert` + mandatory `insertReason`, `sequenceNumber` 0, counter untouched).
+- Statuses: `PENDING` → `PENDING_PROOF` → `ISSUED` once a proof file is uploaded; cron `/api/cron/mark-overdue` flips `PENDING_PROOF` older than 14 days to `OVERDUE`; `VOID` keeps the row and its reason.
+
+**2027 numbering rule** (`src/lib/numbering-2027/`, page `/dashboard/numbering-rule`, API `/api/numbering/policy`). `catalog.ts` holds the 40 unit codes (`UNIGA`, `UNIGA.WR1`, `UNIGA.FEB.MN`, … — dot-separated, `unit-code.ts`), 20 letter-type codes with aliases from the old codes (UND→SU, EDAR→SE, UMUM→SD, FE→UNIGA.FEB) and `TEMPLATE_2027` (`[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[ROMAN_MONTH]/[YEAR]`). `plan.ts` is a pure dry-run; `apply.ts` applies it in one transaction and stores the template in `NumberingPolicy`. Nothing changes until a Super Admin presses *Terapkan*; once applied, the saved policy template wins over a later `TEMPLATE_2027` default (re-apply via "Kembalikan ke bawaan"). Code that looks up letter types by code must accept both old and new codes (see `legacy-import.ts`, `/api/publik/sk`). Operational runbook: `docs/ATURAN-PENOMORAN-2027.md`; go-live is planned for 1–3 January 2027 (production policy not applied yet).
+
+**Files.** Proof scans go to a shared Google Drive via a service account (`src/lib/gdrive.ts`): the browser uploads straight to Drive with a resumable session from `/api/gdrive/init`, then `/api/gdrive/finalise`; files are private and streamed back through `/api/archives/[id]/proof/file` with `canViewProof()` (`archive-access.ts`). Several photos are merged into one PDF in the browser (`proof-bundle.ts`, lazy-loading jsPDF via `images-to-pdf.ts`); stored names are rewritten to the letter number (`archive-filename.ts`). Vercel Blob and inline base64 (`fileDataUrl`) are legacy fallbacks only. The demo project writes to the **production** Drive folder.
+
+**Visibility across units.** A unit sees its own archives, plus archives it is CC'd on once ISSUED (`ArchiveCc`, `ccReadableWhere()` in `cc.ts`) and archives disposed to it/its user (`Disposition.toUnitId/toUserId`).
+
+**Arsip Lama** (`src/lib/arsip-lama/`, `/api/arsip-lama/*`, `/dashboard/arsip-lama`): pre-system letters, built on the `LegacyDecree` model (BP3M recap of 325 SK, imported by `legacy-import.ts`) with versioned files, SHA-256 integrity checks, edit history and confidentiality (`isPublic=false` rows never reach the public search `/publik/sk`). Re-import skips rows edited in the app.
+
+**Side effects.** Email (Resend, `src/lib/email.ts`; no-op logging when `RESEND_API_KEY` is unset), HMAC-signed webhooks to n8n (`webhook.ts`), Drive renames and audit writes run after the response via `runAfter()` (`src/lib/after.ts`, wraps `waitUntil`) — never fire-and-forget without it. `audit()` takes an optional transaction client; mutations write an `AuditLog` row in the same transaction. Audit rows older than 2 years are pruned weekly except `LegacyDecree` history (`audit-retention.ts`).
+
+**API conventions.** Route handlers validate bodies with zod, return `{ error: "<Indonesian message>" }` with proper status codes, never echo Prisma error text, translate `P2002` to a friendly 409, and soft-delete (`deletedAt`) instead of deleting. Sensitive endpoints are rate-limited (`rate-limit.ts`).
+
+## Environments and deployment
+
+- Vercel projects: `unigamalang-persuratan` → https://surat.unigamalang.ac.id (production), `persuratan-demo` → https://persuratan-demo.vercel.app (own Neon DB, `DEMO_SEED_CONFIRM=demo`, sample data marked "Contoh demo:", no email).
+- **Pushing/merging to GitHub does not deploy.** Deploy with the Vercel CLI from a clean worktree of the commit (`vercel link --project <name>` then `vercel deploy --prod`); delete the `.env.local` that `vercel link` writes before deploying. The build runs `prisma migrate deploy` against that project's database.
+- Production secrets are Vercel "sensitive" env vars (not pullable). Email sender: `noreply@notifikasi.unigamalang.ac.id` (Resend, domain verified via Cloudflare DNS on `unigamalang.ac.id`).
+
+## Working conventions
+
+- Branch per change, PR to `main` (`weverxcom-hub/unigamalang-persuratan`), merge commits. Commit subjects follow `type(scope): summary` (`feat(numbering): …`, `fix(ui): …`, `chore(deps): …`).
+- Before claiming done: vitest, `tsc --noEmit`, eslint, and `next build` for dependency or config changes.
+- Sessions keep a dated log in `logs/YYYY-MM-DD*.md` (what was done, what was verified, what is still untested); larger features get a spec and plan under `docs/superpowers/`.
+- Never add signature or stamp images to generated letters; numbers in documents come only from the app.
