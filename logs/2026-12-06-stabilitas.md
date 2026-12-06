@@ -18,9 +18,13 @@ Keputusan BAU: tahun pertama berjalan dengan paket gratis (Vercel Hobby, Neon Fr
 - gpg simetris: enkripsi → dekripsi berhasil, sandi salah ditolak.
 - vitest 209 lulus (+2 dilewati tanpa DB), tsc bersih, eslint 0 error, next build lulus.
 
+## Sesudah merge (PR #62)
+
+- Secret cadangan diisi; run pertama `backup-db.yml` (workflow_dispatch) berhasil: pg_dump 17, 16 tabel berisi data, 100 KB → 55 KB terenkripsi, artefak 30 hari. Pemulihan dari artefak belum diuji.
+- Sentry: organisasi `unigamalang` (EU), DSN di Vercel produksi (`SENTRY_DSN` secret, `NEXT_PUBLIC_SENTRY_DSN` config), produksi di-redeploy. Error uji dari browser di `/publik/sk` diterima Sentry (JAVASCRIPT-NEXTJS-1).
+- UptimeRobot: monitor halaman utama produksi sudah ada sejak ±Sep 2026 (5 menit, 100%); tidak diubah.
+
 ## Belum diuji / menunggu
 
-- Workflow cadangan belum pernah jalan: menunggu secret `BACKUP_DATABASE_URL` dan `BACKUP_PASSPHRASE`. `pg_dump` tidak tersedia di komputer BAU, jadi langkah dump hanya teruji saat workflow pertama kali dijalankan.
-- Sentry dan UptimeRobot menunggu akun (dibuat BAU dengan email institusi).
 - Batas compute Neon 0,25 CU belum diatur (perlu persetujuan, pengaturan akun).
 - `npm audit`: 25 temuan (1 critical `cross-spawn`, dev tooling) — sudah ada di `main` sebelum perubahan ini, belum ditangani.
