@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ALLOWED_EMAIL_DOMAIN, authenticate, isAllowedEmail, setSessionCookie, toSessionPayload } from "@/lib/auth";
-import { checkLoginRate, checkLoginRateByEmail, rateLimitResponse } from "@/lib/rate-limit";
+import { checkLoginRate, checkLoginRateByEmail, rateLimitResponse, recordLoginFailure } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
 
 const schema = z.object({
@@ -18,7 +18,7 @@ function clientIp(req: Request): string | null {
 }
 
 export async function POST(req: Request) {
-  // Rate limiting: 10 attempts per IP per 15 minutes
+  // Per-IP limit on failed logins only (campus NAT shares one IP; see rate-limit.ts)
   const rl = checkLoginRate(req);
   if (!rl.allowed) return rateLimitResponse(rl);
 
@@ -45,6 +45,7 @@ export async function POST(req: Request) {
 
   const user = await authenticate(email, password);
   if (!user) {
+    recordLoginFailure(req);
     // Audited without actorId (unknown/unauthenticated identity) so the
     // audit log still shows brute-force / credential-stuffing attempts
     // against a given email + IP (audit H5 — this event was previously

@@ -67,6 +67,21 @@ export function rateLimit(
 }
 
 /**
+ * Read a rate-limit bucket without consuming a token: `allowed` is false once
+ * `limit` tokens have been consumed in the current window.
+ */
+export function peekRateLimit(key: string, limit: number): RateLimitResult {
+  pruneIfNeeded();
+  const now = Date.now();
+  const entry = store.get(key);
+  if (!entry || now >= entry.resetAt) {
+    return { allowed: true, remaining: limit, resetAt: now };
+  }
+  const remaining = Math.max(0, limit - entry.count);
+  return { allowed: remaining > 0, remaining, resetAt: entry.resetAt };
+}
+
+/**
  * Extract client IP from request headers (Vercel / Cloudflare / nginx).
  */
 export function getClientIp(req: Request): string {
@@ -79,10 +94,24 @@ export function getClientIp(req: Request): string {
 
 // ── Presets ──────────────────────────────────────────────────────────────
 
-/** Login: 10 attempts per IP per 15 minutes */
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+
+/**
+ * Failed logins allowed per IP per 15 minutes. Only failures count: a whole
+ * campus usually reaches the internet through one NAT address, so counting
+ * successful logins would lock out the 11th person in a training room. The
+ * per-account limit below still caps guessing against any single account.
+ */
+export const LOGIN_IP_FAILURE_LIMIT = 50;
+
+/** Login, per IP: blocked once the IP has 50 failed logins in 15 minutes. Consumes nothing. */
 export function checkLoginRate(req: Request): RateLimitResult {
-  const ip = getClientIp(req);
-  return rateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
+  return peekRateLimit(`login-fail:${getClientIp(req)}`, LOGIN_IP_FAILURE_LIMIT);
+}
+
+/** Count one failed login against the caller's IP (see checkLoginRate). */
+export function recordLoginFailure(req: Request): RateLimitResult {
+  return rateLimit(`login-fail:${getClientIp(req)}`, LOGIN_IP_FAILURE_LIMIT, LOGIN_WINDOW_MS);
 }
 
 /**
@@ -95,7 +124,7 @@ export function checkLoginRate(req: Request): RateLimitResult {
  * has the email in hand before calling authenticate().
  */
 export function checkLoginRateByEmail(email: string): RateLimitResult {
-  return rateLimit(`login-email:${email.toLowerCase()}`, 10, 15 * 60 * 1000);
+  return rateLimit(`login-email:${email.toLowerCase()}`, 10, LOGIN_WINDOW_MS);
 }
 
 /** Register: 5 attempts per IP per hour */

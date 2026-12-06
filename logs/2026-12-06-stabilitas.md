@@ -24,7 +24,11 @@ Keputusan BAU: tahun pertama berjalan dengan paket gratis (Vercel Hobby, Neon Fr
 - Sentry: organisasi `unigamalang` (EU), DSN di Vercel produksi (`SENTRY_DSN` secret, `NEXT_PUBLIC_SENTRY_DSN` config), produksi di-redeploy. Error uji dari browser di `/publik/sk` diterima Sentry (JAVASCRIPT-NEXTJS-1).
 - UptimeRobot: monitor halaman utama produksi sudah ada sejak ±Sep 2026 (5 menit, 100%); tidak diubah.
 
+## Lanjutan (6 Des 2026, siang)
+
+- Compute Neon produksi dibatasi 0,25 CU (autoscaling 0,25–0,25) atas persetujuan BAU. Situs dicek sesudahnya: database bangun ±1,3 dtk, lalu 2–3 ms; `/api/publik/sk` 200.
+- Batas login per IP: sebelumnya 10 percobaan per IP per 15 menit, termasuk login yang berhasil, sehingga jaringan kampus (satu IP NAT) bisa mengunci orang ke-11 saat pelatihan. Kini hanya login gagal yang dihitung per IP (50 per 15 menit); batas 10 per akun tetap. Tes `__tests__/login-rate-limit.test.ts` gagal pada kode lama (429 untuk orang ke-11) dan lulus pada kode baru. Belum diuji dari jaringan kampus sungguhan.
+
 ## Belum diuji / menunggu
 
-- Batas compute Neon 0,25 CU belum diatur (perlu persetujuan, pengaturan akun).
 - `npm audit`: 25 temuan (1 critical `cross-spawn`, dev tooling) — sudah ada di `main` sebelum perubahan ini, belum ditangani.

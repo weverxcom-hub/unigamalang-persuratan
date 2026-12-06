@@ -1,5 +1,13 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { rateLimit, getClientIp, checkLoginRate, checkRegisterRate } from "@/lib/rate-limit";
+import { describe, it, expect } from "vitest";
+import {
+  rateLimit,
+  peekRateLimit,
+  getClientIp,
+  checkLoginRate,
+  recordLoginFailure,
+  checkRegisterRate,
+  LOGIN_IP_FAILURE_LIMIT,
+} from "@/lib/rate-limit";
 
 describe("rateLimit", () => {
   // Each test gets a unique key to avoid cross-contamination
@@ -70,14 +78,36 @@ describe("getClientIp", () => {
   });
 });
 
-describe("checkLoginRate", () => {
-  it("returns a rate limit result", () => {
-    const req = new Request("http://localhost/api/auth/login", {
-      headers: { "x-forwarded-for": `login-test-${Date.now()}` },
-    });
-    const result = checkLoginRate(req);
-    expect(result.allowed).toBe(true);
-    expect(result.remaining).toBeLessThanOrEqual(9); // limit is 10
+describe("checkLoginRate / recordLoginFailure", () => {
+  const reqFrom = (ip: string) =>
+    new Request("http://localhost/api/auth/login", { headers: { "x-forwarded-for": ip } });
+
+  it("checking does not consume the bucket", () => {
+    const req = reqFrom(`login-peek-${Math.random()}`);
+    for (let i = 0; i < 100; i++) expect(checkLoginRate(req).allowed).toBe(true);
+    expect(checkLoginRate(req).remaining).toBe(LOGIN_IP_FAILURE_LIMIT);
+  });
+
+  it("blocks the IP only after LOGIN_IP_FAILURE_LIMIT failures", () => {
+    const req = reqFrom(`login-fail-${Math.random()}`);
+    for (let i = 0; i < LOGIN_IP_FAILURE_LIMIT - 1; i++) recordLoginFailure(req);
+    expect(checkLoginRate(req).allowed).toBe(true);
+    recordLoginFailure(req);
+    expect(checkLoginRate(req).allowed).toBe(false);
+    // Another IP is unaffected.
+    expect(checkLoginRate(reqFrom(`login-other-${Math.random()}`)).allowed).toBe(true);
+  });
+});
+
+describe("peekRateLimit", () => {
+  it("reports remaining tokens without consuming", () => {
+    const key = `peek-${Math.random()}`;
+    expect(peekRateLimit(key, 3)).toMatchObject({ allowed: true, remaining: 3 });
+    rateLimit(key, 3, 60_000);
+    rateLimit(key, 3, 60_000);
+    expect(peekRateLimit(key, 3)).toMatchObject({ allowed: true, remaining: 1 });
+    rateLimit(key, 3, 60_000);
+    expect(peekRateLimit(key, 3)).toMatchObject({ allowed: false, remaining: 0 });
   });
 });
 
