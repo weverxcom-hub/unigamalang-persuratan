@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { jakartaYearRange } from "@/lib/timezone";
+import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { letterTypeCodeCandidates } from "@/lib/numbering-2027/catalog";
 import { publicLegacyWhere } from "@/lib/arsip-lama/access";
 
@@ -48,6 +50,11 @@ type UnifiedResult = {
 const SOURCE_FETCH_CAP = 2000;
 
 export async function GET(req: Request) {
+  // Public and unauthenticated, and each call reads up to 2×SOURCE_FETCH_CAP
+  // rows: cap it per IP so a scraper cannot tie up the (0.25 CU) database.
+  const rl = rateLimit(`publik-sk:${getClientIp(req)}`, 60, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl);
+
   const url = new URL(req.url);
   const q = url.searchParams.get("q")?.trim();
   const unitId = url.searchParams.get("unitId")?.trim() || undefined;
@@ -66,7 +73,7 @@ export async function GET(req: Request) {
 
   const yearRange =
     year && !Number.isNaN(year)
-      ? { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) }
+      ? jakartaYearRange(year)
       : undefined;
 
   const [legacyRows, archiveRows] = await Promise.all([

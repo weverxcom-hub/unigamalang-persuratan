@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import ExcelJS from "exceljs";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { jakartaDateString } from "@/lib/timezone";
 import { rangeFilter, readRange, safeCell } from "@/lib/reports";
 
 const TOP_LIMIT = 1000;
@@ -127,7 +128,7 @@ export async function GET(req: Request) {
     .sort((a, b) => b.total - a.total)
     .map((r, i) => ({ ...r, rank: i + 1 }));
 
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = jakartaDateString(new Date());
   const filename = `laporan-aktivitas-${stamp}`;
 
   if (format === "xlsx") {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getJakartaParts, jakartaMonthStart, jakartaYearRange } from "@/lib/timezone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,12 +14,11 @@ export default async function DashboardHome() {
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth() + 1;
-  const yearStart = new Date(Date.UTC(currentYear, 0, 1));
-  const yearEnd = new Date(Date.UTC(currentYear + 1, 0, 1));
-  const monthStart = new Date(Date.UTC(currentYear, currentMonth - 1, 1));
-  const monthEnd = new Date(Date.UTC(currentYear, currentMonth, 1));
+  // Jakarta calendar, not the server's UTC clock (Vercel runs in UTC).
+  const { year: currentYear, month: currentMonth } = getJakartaParts();
+  const { gte: yearStart, lt: yearEnd } = jakartaYearRange(currentYear);
+  const monthStart = jakartaMonthStart(currentYear, currentMonth);
+  const monthEnd = jakartaMonthStart(currentYear, currentMonth + 1);
 
   const archiveScope = {
     deletedAt: null,

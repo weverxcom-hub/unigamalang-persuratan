@@ -36,6 +36,10 @@ export async function GET(req: Request) {
       deletedAt: null,
       status: "PENDING_PROOF",
       createdAt: { lt: cutoff },
+      // A staff draft gets its number (and enters PENDING_PROOF) when it is
+      // approved, which can be days after createdAt; the approval updates
+      // the row, so also require 14 days since the last change.
+      updatedAt: { lt: cutoff },
     },
     select: { id: true, number: true, unitId: true, unitCode: true },
   });

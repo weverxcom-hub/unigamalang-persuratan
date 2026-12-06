@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { displayArchiveNumber } from "@/lib/draft-number";
+import { jakartaYearRange } from "@/lib/timezone";
 import { PrintShell } from "@/components/app/print-shell";
 
 export const dynamic = "force-dynamic";
@@ -67,8 +69,9 @@ export default async function PrintArchivesPage({
   if (!searchParams.dateFrom && !searchParams.dateTo && searchParams.year) {
     const y = Number(searchParams.year);
     if (!Number.isNaN(y)) {
-      dateFilter.gte = new Date(Date.UTC(y, 0, 1));
-      dateFilter.lt = new Date(Date.UTC(y + 1, 0, 1));
+      const r = jakartaYearRange(y);
+      dateFilter.gte = r.gte;
+      dateFilter.lt = r.lt;
     }
   }
   if (Object.keys(dateFilter).length > 0) where.date = dateFilter;
@@ -132,7 +135,7 @@ export default async function PrintArchivesPage({
                   })}
                 </td>
                 <td className="py-1.5 pr-2">{directionLabel(a.direction)}</td>
-                <td className="py-1.5 pr-2 font-mono">{a.number}</td>
+                <td className="py-1.5 pr-2 font-mono">{displayArchiveNumber(a.number)}</td>
                 <td className="py-1.5 pr-2">{a.subject}</td>
                 <td className="py-1.5 pr-2">{senderOrTarget}</td>
                 <td className="py-1.5 pr-2">{a.status}</td>

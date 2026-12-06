@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { jakartaYearRange } from "@/lib/timezone";
 import { allocateNextNumber } from "@/lib/numbering";
 import { draftPlaceholderNumber } from "@/lib/draft-number";
 import { audit } from "@/lib/audit";
@@ -116,8 +117,9 @@ export async function GET(req: Request) {
   } else if (year) {
     const y = Number(year);
     if (!Number.isNaN(y)) {
-      dateFilter.gte = new Date(Date.UTC(y, 0, 1));
-      dateFilter.lt = new Date(Date.UTC(y + 1, 0, 1));
+      const r = jakartaYearRange(y);
+      dateFilter.gte = r.gte;
+      dateFilter.lt = r.lt;
     }
   }
   if (Object.keys(dateFilter).length > 0) where.date = dateFilter;
@@ -182,7 +184,7 @@ const createSchema = z
     unitId: z.string().min(1),
     letterTypeId: z.string().min(1),
     direction: z.enum(["OUTGOING", "INCOMING"]).default("OUTGOING"),
-    date: z.string().optional(),
+    date: z.string().refine((v) => v === "" || !Number.isNaN(Date.parse(v)), "Format tanggal tidak valid").optional(),
     fileName: z.string().nullable().optional(),
     // Either an uploaded Blob URL (preferred) OR legacy inline base64.
     fileUrl: z

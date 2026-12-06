@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { displayArchiveNumber } from "@/lib/draft-number";
 import { audit } from "@/lib/audit";
 import { fireWebhook } from "@/lib/webhook";
 import { renderDispositionEmail, sendEmail } from "@/lib/email";
@@ -13,7 +14,7 @@ const schema = z
     toUserId: z.string().nullable().optional(),
     toUnitId: z.string().nullable().optional(),
     instructions: z.string().min(3, "Instruksi wajib diisi"),
-    dueDate: z.string().nullable().optional(),
+    dueDate: z.string().refine((v) => v === "" || !Number.isNaN(Date.parse(v)), "Format tanggal tidak valid").nullable().optional(),
   })
   .refine((v) => v.toUserId || v.toUnitId, {
     message: "Pilih penerima (pengguna atau unit)",
@@ -218,7 +219,7 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
     for (const r of recipients) {
       const msg = renderDispositionEmail({
         recipientName: r.name,
-        archiveNumber: archive.number,
+        archiveNumber: displayArchiveNumber(archive.number),
         subject: archive.subject,
         fromName: session.name,
         instructions: disposition.instructions,
@@ -228,7 +229,7 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
       });
       await sendEmail({
         to: r.email,
-        subject: `Disposisi · ${archive.number}`,
+        subject: `Disposisi · ${displayArchiveNumber(archive.number)}`,
         html: msg.html,
         text: msg.text,
         tags: [{ name: "event", value: "disposition" }],

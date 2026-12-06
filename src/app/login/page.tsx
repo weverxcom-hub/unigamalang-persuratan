@@ -23,6 +23,11 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_deactivated: "Akun ini sudah dinonaktifkan. Hubungi Super Admin.",
   google_cancelled: "Masuk dengan Google dibatalkan.",
   google_failed: "Masuk dengan Google gagal. Silakan coba lagi.",
+  sso_not_registered:
+    "Akun SSO ini belum terdaftar di sistem persuratan. Hubungi PIC unit atau Super Admin untuk dibuatkan akun.",
+  sso_domain: "Hanya email @unigamalang.ac.id yang dapat masuk lewat SSO.",
+  sso_failed: "Masuk dengan SSO gagal. Silakan coba lagi.",
+  deactivated: "Akun ini sudah dinonaktifkan. Hubungi Super Admin.",
 };
 
 export default async function LoginPage({

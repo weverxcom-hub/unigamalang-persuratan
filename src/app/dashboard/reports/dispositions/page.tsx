@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { displayArchiveNumber } from "@/lib/draft-number";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -237,7 +238,7 @@ export default async function DispositionsReportPage({ searchParams: searchParam
                       {formatDate(d.createdAt)}
                     </TableCell>
                     <TableCell className="text-xs">
-                      <span className="font-mono">{d.archive.number}</span>
+                      <span className="font-mono">{displayArchiveNumber(d.archive.number)}</span>
                       <p className="truncate text-[11px] text-muted-foreground">{d.archive.subject}</p>
                     </TableCell>
                     <TableCell className="text-xs">{d.fromUser?.name ?? "—"}</TableCell>

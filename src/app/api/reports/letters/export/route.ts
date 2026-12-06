@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import ExcelJS from "exceljs";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { displayArchiveNumber } from "@/lib/draft-number";
 import { jakartaDateString } from "@/lib/timezone";
 import {
   ARCHIVE_STATUS_LABEL,
@@ -115,7 +116,7 @@ export async function GET(req: Request) {
 
   const rows: Row[] = archives.map((a) => ({
     date: fmtDate(a.date),
-    number: a.number,
+    number: displayArchiveNumber(a.number),
     direction: DIRECTION_LABEL[a.direction] ?? a.direction,
     subject: a.subject,
     partner: a.direction === "INCOMING" ? a.externalSender ?? a.recipient : a.recipient,
@@ -125,7 +126,7 @@ export async function GET(req: Request) {
     hasProof: a.fileUrl || a.fileDataUrl ? "Ya" : "Tidak",
   }));
 
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = jakartaDateString(new Date());
   const filename = `laporan-surat-${stamp}`;
 
   if (format === "xlsx") {

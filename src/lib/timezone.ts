@@ -36,3 +36,21 @@ export function jakartaDateString(date: Date): string {
   const { year, month, day } = getJakartaParts(date);
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
+
+const JAKARTA_OFFSET_MS = 7 * 60 * 60 * 1000; // WIB = UTC+7, no DST
+
+/** Start of a Jakarta calendar month (month 1..12; 13 rolls into next year) as a UTC instant. */
+export function jakartaMonthStart(year: number, month: number): Date {
+  return new Date(Date.UTC(year, month - 1, 1) - JAKARTA_OFFSET_MS);
+}
+
+/**
+ * `[gte, lt)` bounds of a Jakarta calendar year. Letter numbers take their
+ * year from Jakarta time (getJakartaParts), so year filters must too: with
+ * UTC bounds a letter numbered …/I/2027 at 03:00 WIB on 1 January would be
+ * listed under 2026. Dates stored as UTC midnight (date-only inputs) fall in
+ * the right year either way.
+ */
+export function jakartaYearRange(year: number): { gte: Date; lt: Date } {
+  return { gte: jakartaMonthStart(year, 1), lt: jakartaMonthStart(year + 1, 1) };
+}
