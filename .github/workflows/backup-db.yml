@@ -1,0 +1,75 @@
+# Daily encrypted backup of the production database (see docs/CADANGAN-DATABASE.md).
+#
+# Needs two repository secrets:
+#   BACKUP_DATABASE_URL  direct (non-pooler) Neon connection string of the production branch
+#   BACKUP_PASSPHRASE    passphrase for the gpg encryption (kept by BAU outside GitHub too)
+#
+# The repository is public, so artifacts are downloadable by any GitHub user:
+# the dump is encrypted before upload and never written to the log.
+# A failed run emails the account that last edited this workflow's schedule.
+name: Cadangan database harian
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 02:00 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-db
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Periksa secret
+        env:
+          DB_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::error::Secret BACKUP_DATABASE_URL atau BACKUP_PASSPHRASE belum diisi."
+            exit 1
+          fi
+
+      # pg_dump must be at least the server's major version; the PGDG client
+      # 17 can dump the current Postgres 16 server and a later 17 upgrade.
+      - name: Pasang pg_dump 17
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Buat, periksa, dan enkripsi cadangan
+        env:
+          DB_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          bin=/usr/lib/postgresql/17/bin
+          f="persuratan-$(TZ=Asia/Jakarta date +%Y-%m-%d-%H%M).dump"
+          "$bin/pg_dump" "$DB_URL" --format=custom --no-owner --no-acl --file="$f"
+          tables=$("$bin/pg_restore" --list "$f" | grep -c " TABLE DATA " || true)
+          echo "Ukuran: $(du -h "$f" | cut -f1), tabel berisi data: $tables"
+          if [ "$tables" -lt 10 ]; then
+            echo "::error::Cadangan hanya memuat $tables tabel; periksa BACKUP_DATABASE_URL."
+            exit 1
+          fi
+          printf '%s' "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$f.gpg" "$f"
+          rm -f "$f"
+          ls -l "$f.gpg"
+
+      - name: Simpan 30 hari
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadangan-db-${{ github.run_number }}
+          path: "*.gpg"
+          retention-days: 30
+          if-no-files-found: error

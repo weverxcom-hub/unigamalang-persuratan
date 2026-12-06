@@ -21,7 +21,8 @@ DEMO_SEED_CONFIRM=demo npm run db:seed-demo     # demo database only; refuses a 
 - To build without touching a database: `DATABASE_URL=postgresql://u:p@localhost:5432/db DIRECT_URL=$DATABASE_URL npx next build`.
 - `npm run lint` (`next lint`) can pick up a parent folder's `.eslintrc.json` when the repo sits inside another project or a worktree; use the `eslint --no-eslintrc` form above.
 - On the BAU Windows machine the checkout lives under `D:\#BAU CLAUDE\…`. **Vite/Vitest cannot resolve modules under a path containing `#`** ("Cannot find module '/__tests__/…'"); junctions and `subst` drives don't help because Vite resolves the real path. Run tests from a copy in a `#`-free folder with its own `npm ci` (tsc, eslint and next build work in place).
-- Tests are pure unit tests (no DB): Prisma-touching logic is tested by extracting pure helpers (e.g. `src/lib/draft-number.ts`, `src/lib/numbering-2027/plan.ts`, `src/lib/registration.ts`) or by mocking `@/lib/prisma`.
+- `__tests__/numbering-concurrency.test.ts` is the one DB integration test (50 parallel number allocations, two waves); it is skipped unless `TEST_DATABASE_URL` points at a disposable Postgres with migrations applied (e.g. `embedded-postgres` with `--encoding=UTF8`). Never point it at production or demo.
+- Tests are otherwise pure unit tests (no DB): Prisma-touching logic is tested by extracting pure helpers (e.g. `src/lib/draft-number.ts`, `src/lib/numbering-2027/plan.ts`, `src/lib/registration.ts`) or by mocking `@/lib/prisma`.
 
 ## Architecture
 
@@ -41,6 +42,8 @@ DEMO_SEED_CONFIRM=demo npm run db:seed-demo     # demo database only; refuses a 
 **Arsip Lama** (`src/lib/arsip-lama/`, `/api/arsip-lama/*`, `/dashboard/arsip-lama`): pre-system letters, built on the `LegacyDecree` model (BP3M recap of 325 SK, imported by `legacy-import.ts`) with versioned files, SHA-256 integrity checks, edit history and confidentiality (`isPublic=false` rows never reach the public search `/publik/sk`). Re-import skips rows edited in the app.
 
 **Side effects.** Email (Resend, `src/lib/email.ts`; no-op logging when `RESEND_API_KEY` is unset), HMAC-signed webhooks to n8n (`webhook.ts`), Drive renames and audit writes run after the response via `runAfter()` (`src/lib/after.ts`, wraps `waitUntil`) — never fire-and-forget without it. `audit()` takes an optional transaction client; mutations write an `AuditLog` row in the same transaction. Audit rows older than 2 years are pruned weekly except `LegacyDecree` history (`audit-retention.ts`).
+
+**Monitoring and backups** (runbook: `docs/CADANGAN-DATABASE.md`). `GET /api/health` never touches the DB (the 5-minute uptime monitor would otherwise keep the Neon Free compute awake past its 100 CU-hours); `?db=1` adds `SELECT 1`. Sentry (`src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/app/global-error.tsx`) is off unless `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` are set, and `src/lib/sentry-options.ts` turns off Sentry 11's default collection of cookies, headers, bodies, query params, DB data and console breadcrumbs — keep it that way. Prisma uses `errorFormat: "minimal"` outside dev so error text carries no query arguments. `.github/workflows/backup-db.yml` runs a daily gpg-encrypted `pg_dump` (secrets `BACKUP_DATABASE_URL`, `BACKUP_PASSPHRASE`); the repo is public, so artifacts must stay encrypted.
 
 **API conventions.** Route handlers validate bodies with zod, return `{ error: "<Indonesian message>" }` with proper status codes, never echo Prisma error text, translate `P2002` to a friendly 409, and soft-delete (`deletedAt`) instead of deleting. Sensitive endpoints are rate-limited (`rate-limit.ts`).
 

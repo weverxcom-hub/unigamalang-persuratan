@@ -7,6 +7,9 @@ export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+    // Outside dev, error messages carry no query arguments (they may hold
+    // personal data and end up in logs and error reports). Codes stay.
+    errorFormat: process.env.NODE_ENV === "development" ? "pretty" : "minimal",
   });
 
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
