@@ -56,9 +56,9 @@ Uji pemulihan ke branch kosong **setiap 3 bulan** supaya prosedurnya terbukti, l
 
 ## Pemantauan situs
 
-- `GET /api/health` → `{"status":"ok"}`. Tidak menyentuh database, aman dicek tiap 5 menit oleh UptimeRobot (gratis).
+- UptimeRobot (akun BAU, gratis) memeriksa halaman utama `https://surat.unigamalang.ac.id` tiap 5 menit dan mengirim peringatan bila situs mati. Halaman utama tidak menyentuh database. Alternatif yang lebih ringan: `GET /api/health` → `{"status":"ok"}`, juga tanpa database.
 - `GET /api/health?db=1` → ikut menjalankan `SELECT 1`. **Jangan** dipakai untuk pemantau 5 menit selama memakai Neon Free: database akan menyala terus (±182 CU-jam/bulan, jatah gratis 100). Database sudah dicek sekali sehari oleh cadangan otomatis.
-- Error aplikasi dikirim ke Sentry bila `SENTRY_DSN` (server) dan `NEXT_PUBLIC_SENTRY_DSN` (browser) diisi di Vercel; tanpa itu, tidak ada yang dikirim. Variabel `NEXT_PUBLIC_*` terbaca saat build, jadi deploy ulang setelah mengisinya.
+- Error aplikasi dikirim ke Sentry (organisasi `unigamalang`, data di Uni Eropa, login Google akun institusi BAU; aktif di produksi sejak 6 Des 2026, tidak di demo) bila `SENTRY_DSN` (server) dan `NEXT_PUBLIC_SENTRY_DSN` (browser) diisi di Vercel; tanpa itu, tidak ada yang dikirim. Variabel `NEXT_PUBLIC_*` terbaca saat build, jadi deploy ulang setelah mengisinya.
 
 ## Menjaga jatah gratis
 
