@@ -3,7 +3,8 @@ import type { Prisma } from "@prisma/client";
 import ExcelJS from "exceljs";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { jakartaDateString } from "@/lib/timezone";
+import { displayArchiveNumber } from "@/lib/draft-number";
+import { jakartaDateString, jakartaYearRange } from "@/lib/timezone";
 
 // Mirrors the labels in dashboard/archives/archives-client.tsx so the export
 // uses the same Indonesian wording the user sees in the UI.
@@ -149,8 +150,9 @@ export async function GET(req: Request) {
   } else if (year) {
     const y = Number(year);
     if (!Number.isNaN(y)) {
-      dateFilter.gte = new Date(Date.UTC(y, 0, 1));
-      dateFilter.lt = new Date(Date.UTC(y + 1, 0, 1));
+      const r = jakartaYearRange(y);
+      dateFilter.gte = r.gte;
+      dateFilter.lt = r.lt;
     }
   }
   if (Object.keys(dateFilter).length > 0) where.date = dateFilter;
@@ -165,7 +167,7 @@ export async function GET(req: Request) {
   // and XLSX paths each get exactly one layer of formula-injection guard.
   const rows: Row[] = archives.map((a) => ({
     date: fmtDate(a.date),
-    number: a.number,
+    number: displayArchiveNumber(a.number),
     direction: DIRECTION_LABEL[a.direction] ?? a.direction,
     subject: a.subject,
     partner: a.direction === "INCOMING" ? a.externalSender ?? a.recipient : a.recipient,
@@ -175,7 +177,7 @@ export async function GET(req: Request) {
     hasProof: a.fileUrl || a.fileDataUrl ? "Ya" : "Tidak",
   }));
 
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = jakartaDateString(new Date());
   const filename = `arsip-surat-${stamp}`;
 
   if (format === "xlsx") {

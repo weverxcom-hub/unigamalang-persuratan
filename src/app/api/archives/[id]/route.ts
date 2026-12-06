@@ -10,6 +10,8 @@ import { runAfter } from "@/lib/after";
 import { allocateNextNumber } from "@/lib/numbering";
 import { serialiseArchive, ccInclude } from "../serialise";
 import { ccReadableWhere } from "@/lib/cc";
+import { canViewProof } from "@/lib/archive-access";
+import { approvalPlan } from "@/lib/approval";
 
 function clientIp(req: Request): string | null {
   return (
@@ -61,7 +63,13 @@ export async function GET(_req: Request, { params: paramsPromise }: { params: Pr
   }
   if (!canRead) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
 
-  return NextResponse.json({ archive: serialiseArchive(archive) });
+  // Disposition recipients may read the record but not the proof itself
+  // (canViewProof): drop the inline copy and the storage link for them.
+  const serialised = serialiseArchive(archive);
+  if (!(await canViewProof(session, archive))) {
+    return NextResponse.json({ archive: { ...serialised, fileUrl: null, fileDataUrl: null } });
+  }
+  return NextResponse.json({ archive: serialised });
 }
 
 // -------------------------------------------------------------------------
@@ -71,8 +79,10 @@ export async function GET(_req: Request, { params: paramsPromise }: { params: Pr
 // When a USER creates a surat keluar via /dashboard/generate, the archive
 // is created with status=PENDING. An admin (ADMIN_UNIT of the same unit or
 // SUPER_ADMIN) can then:
-//   - APPROVE → allocates a real sequence number and transitions to
-//     PENDING_PROOF (admin still needs to upload proof later).
+//   - APPROVE → allocates a real sequence number (unless the submission
+//     already carries a manual number: incoming letter or sisipan) and
+//     transitions to PENDING_PROOF, or straight to ISSUED when the proof is
+//     already attached (see approvalPlan in src/lib/approval.ts).
 //   - REJECT → soft-deletes the archive so the number is never allocated.
 //
 // This keeps the numbering counter accurate: a USER draft only consumes a
@@ -178,14 +188,22 @@ export async function PATCH(req: Request, { params: paramsPromise }: { params: P
         throw new Error("ARCHIVE_NOT_PENDING");
       }
 
-      const allocated = await allocateNextNumber(archive.unitId, archive.letterTypeId, tx);
+      // Manual numbers (incoming letters, sisipan) are kept; only DRAF-
+      // placeholders get a counter number. Proof already attached → ISSUED.
+      const plan = approvalPlan(current);
+      const allocated = plan.allocateNumber
+        ? await allocateNextNumber(archive.unitId, archive.letterTypeId, tx)
+        : { number: current.number, sequenceNumber: current.sequenceNumber };
 
       const u = await tx.archive.update({
         where: { id: archive.id },
         data: {
-          status: "PENDING_PROOF",
+          status: plan.status,
           number: allocated.number,
           sequenceNumber: allocated.sequenceNumber,
+          // The number's month/year come from the approval moment, so the
+          // letter date follows it (as for numbers an admin allocates).
+          ...(plan.allocateNumber ? { date: new Date() } : {}),
         },
       });
 
@@ -200,9 +218,11 @@ export async function PATCH(req: Request, { params: paramsPromise }: { params: P
           metadata: {
             event: "archive.approved",
             previousStatus: "PENDING",
+            newStatus: plan.status,
             previousNumber: archive.number,
             newNumber: allocated.number,
             sequenceNumber: allocated.sequenceNumber,
+            numberAllocated: plan.allocateNumber,
           },
           ip: clientIp(req),
           userAgent: req.headers.get("user-agent"),

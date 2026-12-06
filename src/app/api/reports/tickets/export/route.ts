@@ -99,7 +99,7 @@ export async function GET(req: Request) {
     resolvedAt: fmtDate(t.resolvedAt),
   }));
 
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = jakartaDateString(new Date());
   const filename = `laporan-tiket-${stamp}`;
 
   if (format === "xlsx") {

@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatDate } from "@/lib/utils";
 import { displayArchiveNumber } from "@/lib/draft-number";
+import { jakartaDateString } from "@/lib/timezone";
 import Link from "next/link";
 import {
   Archive as ArchiveIcon,
@@ -1495,7 +1496,7 @@ function ManualArchiveDialog({
   const [subject, setSubject] = useState("");
   const [recipient, setRecipient] = useState("");
   const [externalSender, setExternalSender] = useState("");
-  const [date, setDate] = useState<string>(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState<string>(jakartaDateString(new Date()));
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -1536,7 +1537,7 @@ function ManualArchiveDialog({
       // User can override if the letter is being forwarded to someone else.
       setRecipient(defaultRecipientLabel);
       setExternalSender("");
-      setDate(new Date().toISOString().slice(0, 10));
+      setDate(jakartaDateString(new Date()));
       setFiles([]);
       setError(null);
     }

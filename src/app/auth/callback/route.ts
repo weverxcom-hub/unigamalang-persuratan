@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { isAllowedEmail, setSessionCookie, toSessionPayload } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import bcrypt from "bcryptjs";
+import { registrationDisabled } from "@/lib/registration";
 
 function redirectWithClearedState(url: URL): NextResponse {
   const res = NextResponse.redirect(url);
@@ -74,6 +75,15 @@ export async function GET(req: NextRequest) {
     let user = await prisma.user.findUnique({
       where: { email: normalisedEmail },
     });
+
+    if (!user && registrationDisabled()) {
+      // Registration is closed: accounts are created by a Super Admin only,
+      // so SSO may log existing users in but must not provision new ones
+      // (they could otherwise pick any unit via /setup-unit).
+      return redirectWithClearedState(
+        new URL("/login?error=sso_not_registered", req.nextUrl.origin)
+      );
+    }
 
     if (!user) {
       // Auto-create user from SSO identity. `role` is always USER — see

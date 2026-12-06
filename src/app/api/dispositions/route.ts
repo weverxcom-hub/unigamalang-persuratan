@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { displayArchiveNumber } from "@/lib/draft-number";
 
 /**
  * GET /api/dispositions — list dispositions where the current session is the
@@ -83,7 +84,7 @@ export async function GET(req: Request) {
     dispositions: rows.map((r) => ({
         id: r.id,
         archiveId: r.archive.id,
-        archiveNumber: r.archive.number,
+        archiveNumber: displayArchiveNumber(r.archive.number),
         archiveSubject: r.archive.subject,
         archiveDirection: r.archive.direction,
         archiveUnitCode: r.archive.unitCode,

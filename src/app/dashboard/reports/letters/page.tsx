@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { displayArchiveNumber } from "@/lib/draft-number";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -247,7 +248,7 @@ export default async function LettersReportPage({ searchParams: searchParamsProm
                 archives.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell className="whitespace-nowrap text-xs">{formatDate(a.date)}</TableCell>
-                    <TableCell className="font-mono text-xs">{a.number}</TableCell>
+                    <TableCell className="font-mono text-xs">{displayArchiveNumber(a.number)}</TableCell>
                     <TableCell className="text-xs">{DIRECTION_LABEL[a.direction] ?? a.direction}</TableCell>
                     <TableCell className="text-sm">{a.subject}</TableCell>
                     <TableCell className="text-xs">

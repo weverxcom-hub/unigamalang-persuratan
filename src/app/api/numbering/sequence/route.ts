@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
-import { getJakartaParts } from "@/lib/timezone";
+import { getJakartaParts, jakartaYearRange } from "@/lib/timezone";
 
 const setSchema = z.object({
   unitId: z.string().min(1),
@@ -97,8 +97,7 @@ export async function PATCH(req: Request) {
   // auto-generated number collide with a real, already-issued document.
   // Checked against every archive regardless of VOID/soft-delete status —
   // a retired number must never be reissued either.
-  const yearStart = new Date(Date.UTC(year, 0, 1));
-  const yearEnd = new Date(Date.UTC(year + 1, 0, 1));
+  const { gte: yearStart, lt: yearEnd } = jakartaYearRange(year);
   const maxIssued = await prisma.archive.aggregate({
     where: { unitId, letterTypeId, date: { gte: yearStart, lt: yearEnd } },
     _max: { sequenceNumber: true },
