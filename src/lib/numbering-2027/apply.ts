@@ -1,8 +1,8 @@
 import type { Prisma } from "@prisma/client";
-import type { ApplyPlan, PlanStep } from "./plan";
+import type { ApplyPlan, PlanStep, RetireStep } from "./plan";
 
 /**
- * The four writes applying a plan needs. Kept as an interface so the
+ * The writes applying a plan needs. Kept as an interface so the
  * executor can be tested against an in-memory store; production uses
  * `prismaApplyOps` inside one transaction.
  */
@@ -13,6 +13,9 @@ export interface ApplyOps {
   createLetterType(data: { code: string; name: string }): Promise<void>;
   /** Sets code, name and clears deletedAt. */
   updateLetterType(id: string, data: { code: string; name: string }): Promise<void>;
+  /** Sets deletedAt, and the code when `code` is given. */
+  retireUnit(id: string, code?: string): Promise<void>;
+  retireLetterType(id: string, code?: string): Promise<void>;
 }
 
 export interface ApplySummary {
@@ -20,6 +23,8 @@ export interface ApplySummary {
   unitsUpdated: number;
   letterTypesCreated: number;
   letterTypesUpdated: number;
+  unitsRetired: number;
+  letterTypesRetired: number;
 }
 
 async function runSteps(
@@ -43,12 +48,20 @@ async function runSteps(
   return { created, updated };
 }
 
+async function retire(rows: RetireStep[], op: (id: string, code?: string) => Promise<void>) {
+  for (const row of rows) await op(row.id, row.newCode);
+  return rows.length;
+}
+
 export async function executePlan(plan: ApplyPlan, ops: ApplyOps): Promise<ApplySummary> {
-  const formatTemplate = plan.template;
+  // Retire first: a retired row may hold a code a step below takes over.
+  const unitsRetired = await retire(plan.retiredUnits, ops.retireUnit);
+  const letterTypesRetired = await retire(plan.retiredLetterTypes, ops.retireLetterType);
+  const templateOf = (step: PlanStep) => step.formatTemplate ?? plan.template;
   const units = await runSteps(
     plan.units,
-    ({ code, name }) => ops.createUnit({ code, name, formatTemplate }),
-    (id, { code, name }) => ops.updateUnit(id, { code, name, formatTemplate })
+    (step) => ops.createUnit({ code: step.code, name: step.name, formatTemplate: templateOf(step) }),
+    (id, step) => ops.updateUnit(id, { code: step.code, name: step.name, formatTemplate: templateOf(step) })
   );
   const letterTypes = await runSteps(
     plan.letterTypes,
@@ -60,6 +73,8 @@ export async function executePlan(plan: ApplyPlan, ops: ApplyOps): Promise<Apply
     unitsUpdated: units.updated,
     letterTypesCreated: letterTypes.created,
     letterTypesUpdated: letterTypes.updated,
+    unitsRetired,
+    letterTypesRetired,
   };
 }
 
@@ -77,6 +92,12 @@ export function prismaApplyOps(tx: Prisma.TransactionClient): ApplyOps {
     },
     async updateLetterType(id, data) {
       await tx.letterType.update({ where: { id }, data: { ...data, deletedAt: null } });
+    },
+    async retireUnit(id, code) {
+      await tx.unit.update({ where: { id }, data: { deletedAt: new Date(), ...(code ? { code } : {}) } });
+    },
+    async retireLetterType(id, code) {
+      await tx.letterType.update({ where: { id }, data: { deletedAt: new Date(), ...(code ? { code } : {}) } });
     },
   };
 }

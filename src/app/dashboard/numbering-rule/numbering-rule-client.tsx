@@ -160,7 +160,12 @@ export function NumberingRuleClient() {
   }
 
   const { policy, plan } = data;
-  const hasChanges = [...plan.units, ...plan.letterTypes].some((s) => s.action !== "unchanged");
+  const retired = [
+    ...plan.retiredUnits.map((u) => ({ ...u, kind: "Unit" })),
+    ...plan.retiredLetterTypes.map((t) => ({ ...t, kind: "Jenis surat" })),
+  ];
+  const hasChanges =
+    retired.length > 0 || [...plan.units, ...plan.letterTypes].some((s) => s.action !== "unchanged");
   const untouched = [
     ...plan.untouchedUnits.map((u) => ({ ...u, kind: "Unit" })),
     ...plan.untouchedLetterTypes.map((t) => ({ ...t, kind: "Jenis surat" })),
@@ -200,7 +205,8 @@ export function NumberingRuleClient() {
         <CardHeader>
           <CardTitle>Template nomor</CardTitle>
           <CardDescription>
-            Dipasang ke semua unit pada daftar di bawah. <code>[SEQ]</code> nomor urut tanpa nol,{" "}
+            Template Rektor. Unit lain otomatis mendapat <code>/UNIGA</code> sesudah kodenya, dan prodi
+            menaruh kodenya sesudah nomor urut (contoh di bawah). <code>[SEQ]</code> nomor urut tanpa nol,{" "}
             <code>[NO]</code> tiga digit, <code>[UNIT_CODE]</code>, <code>[TYPE_CODE]</code>,{" "}
             <code>[MONTH]</code> bulan angka (1–12), <code>[ROMAN_MONTH]</code> bulan Romawi,{" "}
             <code>[YEAR]</code>.
@@ -246,6 +252,33 @@ export function NumberingRuleClient() {
 
       <StepTable title="Unit" steps={plan.units} />
       <StepTable title="Jenis surat" steps={plan.letterTypes} />
+
+      {retired.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Dinonaktifkan</CardTitle>
+            <CardDescription>
+              Tidak dipakai lagi menurut aturan 9 Desember. Surat yang sudah terbit tetap menyimpan kodenya.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-1 text-sm">
+              {retired.map((row) => (
+                <li key={`${row.kind}-${row.id}`}>
+                  <span className="text-muted-foreground">{row.kind}:</span>{" "}
+                  <span className="font-mono">{row.code}</span> — {row.name}
+                  {row.newCode && (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      (kode diganti <span className="font-mono">{row.newCode}</span>)
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
       {untouched.length > 0 && (
         <Card>
@@ -299,7 +332,8 @@ export function NumberingRuleClient() {
           <AlertDialogHeader>
             <AlertDialogTitle>Terapkan aturan penomoran baru?</AlertDialogTitle>
             <AlertDialogDescription>
-              Unit: {countSteps(plan.units)}. Jenis surat: {countSteps(plan.letterTypes)}. Nomor yang
+              Unit: {countSteps(plan.units)}. Jenis surat: {countSteps(plan.letterTypes)}.
+              {retired.length > 0 ? ` Dinonaktifkan: ${retired.length}.` : ""} Nomor yang
               sudah terbit tidak berubah. Ketik {CONFIRM_WORD} untuk melanjutkan.
             </AlertDialogDescription>
           </AlertDialogHeader>

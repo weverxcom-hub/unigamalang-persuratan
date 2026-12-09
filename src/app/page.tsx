@@ -78,7 +78,7 @@ export default function LandingPage() {
 const FEATURES = [
   {
     title: "Penomoran Otomatis",
-    desc: "Nomor urut per unit dan jenis surat, kembali ke 1 setiap tahun (contoh 12/UNIGA.WR1/ST/I/2027).",
+    desc: "Nomor urut per unit dan jenis surat, kembali ke 1 setiap tahun (contoh 3/ST/101/UNIGA/I/2027).",
     icon: Hash,
   },
   {

@@ -36,12 +36,12 @@ const SUPERADMIN_EMAIL = "superadmin@unigamalang.ac.id";
 const MAX_EXISTING_ARCHIVES = 50;
 
 const DEMO_ACCOUNTS: { email: string; name: string; role: Role; unitCode: string }[] = [
-  { email: "admin.wr1@unigamalang.ac.id", name: "Admin Wakil Rektor I", role: Role.ADMIN_UNIT, unitCode: "UNIGA.WR1" },
-  { email: "admin.wr2@unigamalang.ac.id", name: "Admin Wakil Rektor II", role: Role.ADMIN_UNIT, unitCode: "UNIGA.WR2" },
-  { email: "admin.bau@unigamalang.ac.id", name: "Admin BAU", role: Role.ADMIN_UNIT, unitCode: "UNIGA.BAU" },
-  { email: "admin.feb@unigamalang.ac.id", name: "Admin FEB", role: Role.ADMIN_UNIT, unitCode: "UNIGA.FEB" },
-  { email: "admin.feb.mn@unigamalang.ac.id", name: "Admin Prodi Manajemen", role: Role.ADMIN_UNIT, unitCode: "UNIGA.FEB.MN" },
-  { email: "staf.feb@unigamalang.ac.id", name: "Staf FEB", role: Role.USER, unitCode: "UNIGA.FEB" },
+  { email: "admin.wr1@unigamalang.ac.id", name: "Admin Wakil Rektor I", role: Role.ADMIN_UNIT, unitCode: "101" },
+  { email: "admin.wr2@unigamalang.ac.id", name: "Admin Wakil Rektor II", role: Role.ADMIN_UNIT, unitCode: "102" },
+  { email: "admin.bau@unigamalang.ac.id", name: "Admin BAU", role: Role.ADMIN_UNIT, unitCode: "111" },
+  { email: "admin.feb@unigamalang.ac.id", name: "Admin FEB", role: Role.ADMIN_UNIT, unitCode: "FEB" },
+  { email: "admin.feb.mn@unigamalang.ac.id", name: "Admin Prodi Manajemen", role: Role.ADMIN_UNIT, unitCode: "012" },
+  { email: "staf.feb@unigamalang.ac.id", name: "Staf FEB", role: Role.USER, unitCode: "FEB" },
 ];
 
 type Letter = [unitCode: string, typeCode: string, subject: string, recipient: string, status: ArchiveStatus];
@@ -54,16 +54,16 @@ const LEGACY_LETTERS: Letter[] = [
 ];
 
 const NEW_LETTERS: Letter[] = [
-  ["UNIGA.WR1", "ST", "Surat tugas rapat koordinasi akademik", "Para Dekan", "ISSUED"],
-  ["UNIGA.WR1", "ST", "Surat tugas pendampingan akreditasi", "Tim akreditasi", "PENDING_PROOF"],
-  ["UNIGA.WR2", "ST", "Surat tugas kunjungan mitra industri", "Tim kerja sama", "ISSUED"],
-  ["UNIGA", "SU", "Undangan rapat koordinasi pimpinan", "Pimpinan unit", "ISSUED"],
+  ["101", "ST", "Surat tugas rapat koordinasi akademik", "Para Dekan", "ISSUED"],
+  ["101", "ST", "Surat tugas pendampingan akreditasi", "Tim akreditasi", "PENDING_PROOF"],
+  ["102", "ST", "Surat tugas kunjungan mitra industri", "Tim kerja sama", "ISSUED"],
+  ["UNIGA", "INT", "Undangan rapat koordinasi pimpinan", "Pimpinan unit", "ISSUED"],
   ["UNIGA", "SK", "Pengangkatan dosen tetap", "Dosen bersangkutan", "ISSUED"],
   ["UNIGA", "SE", "Edaran libur akhir tahun", "Seluruh sivitas", "ISSUED"],
-  ["UNIGA.BAU", "ND", "Pengajuan honor narasumber", "Kepala BAU", "PENDING_PROOF"],
-  ["UNIGA.FEB", "SK", "Penetapan pembimbing skripsi", "Dosen pembimbing", "ISSUED"],
-  ["UNIGA.FEB.MN", "SKET", "Keterangan mahasiswa aktif", "Mahasiswa", "ISSUED"],
-  ["UNIGA.FEB.MN", "SKET", "Keterangan mahasiswa aktif", "Mahasiswa", "PENDING_PROOF"],
+  ["111", "INT", "Pengajuan honor narasumber", "Kepala BAU", "PENDING_PROOF"],
+  ["FEB", "SK", "Penetapan pembimbing skripsi", "Dosen pembimbing", "ISSUED"],
+  ["012", "SKT", "Keterangan mahasiswa aktif", "Mahasiswa", "ISSUED"],
+  ["012", "SKT", "Keterangan mahasiswa aktif", "Mahasiswa", "PENDING_PROOF"],
 ];
 
 async function issue(letters: Letter[], createdById: string) {
@@ -155,7 +155,7 @@ async function main() {
   }
 
   const newFormatDemo = await prisma.archive.count({
-    where: { subject: { startsWith: MARK }, unitCode: { startsWith: "UNIGA." } },
+    where: { subject: { startsWith: MARK }, unitCode: { not: "UNIGA" }, number: { contains: "/UNIGA/" } },
   });
   if (newFormatDemo === 0) {
     console.log("   Letters in the new format:");
