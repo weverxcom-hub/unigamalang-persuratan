@@ -11,9 +11,10 @@ describe("renderFormat", () => {
     expect(renderFormat(NEW, ctx)).toBe("12/UNIGA.WR1/ST/2027");
   });
   it("renders the 2027 default with the Roman month before the year", () => {
-    expect(renderFormat(TEMPLATE_2027, ctx)).toBe("12/UNIGA.WR1/ST/I/2027");
-    expect(renderFormat(TEMPLATE_2027, { ...ctx, month: 11, year: 2026 })).toBe("12/UNIGA.WR1/ST/XI/2026");
-    expect(renderFormat(TEMPLATE_2027, { ...ctx, month: 12, year: 2026 })).toBe("12/UNIGA.WR1/ST/XII/2026");
+    const rektor = { ...ctx, unitCode: "UNIGA" };
+    expect(renderFormat(TEMPLATE_2027, rektor)).toBe("12/ST/UNIGA/I/2027");
+    expect(renderFormat(TEMPLATE_2027, { ...rektor, month: 11, year: 2026 })).toBe("12/ST/UNIGA/XI/2026");
+    expect(renderFormat(TEMPLATE_2027, { ...rektor, month: 12, year: 2026 })).toBe("12/ST/UNIGA/XII/2026");
     expect(validateNumberTemplate(TEMPLATE_2027)).toBeNull();
   });
   it("renders the legacy template with the new unit code", () => {

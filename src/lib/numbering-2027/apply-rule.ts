@@ -58,6 +58,8 @@ export async function applyNumberingRule(
             summary: { ...summary },
             untouchedUnits: plan.untouchedUnits.map((u) => u.code),
             untouchedLetterTypes: plan.untouchedLetterTypes.map((t) => t.code),
+            retiredUnits: plan.retiredUnits.map((u) => u.code),
+            retiredLetterTypes: plan.retiredLetterTypes.map((t) => t.code),
           },
         },
         tx

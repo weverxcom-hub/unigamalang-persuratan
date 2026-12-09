@@ -514,9 +514,10 @@ export default async function PanduanPage() {
                   <code>{policy.template}</code>
                 </p>
                 <p className="mt-1 text-muted-foreground">
-                  Contoh: <code>{formatExample(policy.template, month, year)}</code>. Kode unit memakai
-                  awalan UNIGA dengan jenjang dipisah titik (<code>UNIGA.WR1</code>,{" "}
-                  <code>UNIGA.FEB.MN</code>). Nomor yang terbit sebelumnya tetap sah dengan bentuk lamanya.
+                  Contoh: <code>{formatExample(policy.template, month, year)}</code>. Rektor cukup{" "}
+                  <code>UNIGA</code>; unit lain kodenya diikuti UNIGA (<code>3/ST/101/UNIGA/I/2027</code>,{" "}
+                  <code>127/ST/FEB/UNIGA/I/2027</code>); prodi menaruh kodenya sesudah nomor urut (
+                  <code>11/011/SK/FEB/UNIGA/I/2027</code>). Nomor yang terbit sebelumnya tetap sah dengan bentuk lamanya.
                   Penjelasan di bawah ini menerangkan format sebelumnya.
                 </p>
               </div>

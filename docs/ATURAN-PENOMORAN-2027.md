@@ -6,14 +6,23 @@ Rancangan: `docs/superpowers/specs/2026-11-13-aturan-penomoran-2027-design.md`.
 
 Format baru dipasang dari halaman **Aturan Penomoran** (menu Super admin, `/dashboard/numbering-rule`). Selama tombol **Terapkan aturan baru** belum ditekan, aplikasi berjalan persis seperti sebelumnya.
 
-Bentuk nomor bawaan: `[SEQ]/[UNIT_CODE]/[TYPE_CODE]/[ROMAN_MONTH]/[YEAR]`, contoh `12/UNIGA.WR1/ST/I/2027` (bulan Romawi I–XII sebelum tahun; bulan ditambahkan 30-11-2026 atas saran rapat, diganti ke Romawi 05-12-2026 — usulan sementara, menunggu konfirmasi kampus). Bulan hanya tampilan: nomor urut tetap berjalan per tahun, tidak kembali ke 1 tiap bulan.
+Kode versi 2 (hasil diskusi BAU 9-12-2026, draf aturan `Dokumen Penomoran/Draf Aturan Penomoran UNIGA v2`): `nomor / [kode prodi /] jenis / unit / UNIGA / bulan / tahun`, mengikuti pola FEB.
+
+| Penanda tangan | Template unit | Contoh |
+|---|---|---|
+| Rektor (juga a.n. Rektor), Yayasan | `[SEQ]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]` (template di halaman) | `5/EKS/UNIGA/I/2027`, `17/SK/YAS/I/2027` |
+| WR, biro, lembaga, fakultas, unit pelaksana | `[UNIT_CODE]` diikuti `/UNIGA` | `3/ST/101/UNIGA/I/2027`, `127/ST/FEB/UNIGA/I/2027` |
+| Prodi dan UPM (0xx) | kode prodi sesudah nomor, fakultas + UNIGA sesudah jenis | `11/011/SK/FEB/UNIGA/I/2027` |
+
+Template yang diketik di halaman adalah template Rektor; template unit lain diturunkan darinya (`unitTemplate()` di `catalog.ts`), jadi memilih bulan Romawi atau angka cukup sekali. Bentuk nomor bawaan Rektor: `[SEQ]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]` (bulan Romawi I–XII sebelum tahun; bulan ditambahkan 30-11-2026 atas saran rapat, diganti ke Romawi 05-12-2026 — usulan sementara, menunggu konfirmasi kampus). Bulan hanya tampilan: nomor urut tetap berjalan per tahun, tidak kembali ke 1 tiap bulan.
 
 Saat diterapkan, dalam satu transaksi:
 
-- 40 unit pada daftar baru dibuat atau disesuaikan. Unit yang sudah ada dikenali dari kodenya (`UNIGA`), dari kode tanpa awalan (`FEB` menjadi `UNIGA.FEB`), atau dari `FE` (menjadi `UNIGA.FEB`). Unit nonaktif yang cocok diaktifkan kembali.
-- 20 jenis surat dibuat atau disesuaikan. `UND` menjadi `SU`, `EDAR` menjadi `SE`, `UMUM` menjadi `SD`.
-- Template semua unit pada daftar diganti dengan template yang tertulis di halaman.
-- Unit dan jenis surat yang tidak ada di daftar (misalnya Yayasan) tidak diubah. Halaman menampilkannya di bagian **Tidak disentuh**.
+- 39 unit pada daftar baru dibuat atau disesuaikan: `UNIGA` (Rektor), `YAS`, `101` WR I, `102` WR II, `111` BAU, `112` BAAK, `121` LPPM, `122` BP3M, fakultas `FEB` `FTI` `FISB` `PPS`, prodi/UPM `011`–`049`, unit pelaksana `201`–`210`. Unit yang sudah ada dikenali dari kodenya, dari kode 2027 generasi pertama (`UNIGA.WR1` menjadi `101`, `UNIGA.FEB.AK` menjadi `011`), dari kode tanpa awalan, atau dari `FE` (menjadi `FEB`). Unit nonaktif yang cocok diaktifkan kembali.
+- 14 jenis surat dibuat atau disesuaikan: SK, SE, ST, SKU, SKT, SP (Surat Pernyataan), EKS, INT, BA, MOU-TD, MOU-KK, PKS-TD, PKS-KK, PKS-MT. `EDAR` menjadi `SE`, `SKET` menjadi `SKT`; `SP` lama (Surat Pengantar) menjadi `EKS` (atau `SD`/`UMUM` bila tidak ada), `ND` menjadi `INT`, `SPN` menjadi `SP`, `MOU`/`PKS` menjadi `MOU-TD`/`PKS-TD`.
+- Template tiap unit pada daftar diganti sesuai kelompoknya (tabel di atas).
+- Jenis surat yang dihapus (PER, SOP, PGM, SU/UND, SD, UMUM, ND, MEMO, SPR, SPN, SKET, EDAR, NTL, LAP, TS) dan unit yang dihapus (Publikasi, sisa P2K2/JPC) dinonaktifkan bila tidak terpakai sebagai pengganti. `SP` lama yang tidak bisa dipindah ke EKS diganti kodenya menjadi `SP-LAMA`. Halaman menampilkannya di bagian **Dinonaktifkan**. Surat yang sudah terbit tetap menyimpan kode lamanya; draf yang belum bernomor dengan jenis yang dinonaktifkan harus diganti jenisnya sebelum disetujui.
+- Unit dan jenis surat lain yang tidak ada di daftar (misalnya fakultas lama FH, FT) tidak diubah. Halaman menampilkannya di bagian **Tidak disentuh**.
 
 Yang tidak berubah: nomor yang sudah terbit, penghitung nomor (tetap per unit, per jenis surat, per tahun), akun, dan arsip.
 
@@ -64,7 +73,7 @@ Setelah menekan Terapkan, daftar unit dan jenis surat di beberapa halaman bisa t
 2. Buat cabang Neon dari produksi sebagai cadangan.
 3. Buka **Aturan Penomoran**, periksa pratinjau, terapkan.
 4. Periksa bagian **Tidak disentuh**. Unit lama yang sudah tidak dipakai bisa dinonaktifkan dari halaman Unit; yang masih dipakai dengan format lama (misalnya Yayasan) dibiarkan.
-5. Pindahkan akun ke unit barunya dari halaman Akun Pengguna. Yang pasti perlu dipindah: akun Wakil Rektor I dan II, yang sekarang berada di unit `UNIGA`, ke `UNIGA.WR1` dan `UNIGA.WR2`. Tanpa langkah ini surat mereka tetap terbit dengan kode `UNIGA`. Begitu juga akun yang unit lamanya masuk daftar **Tidak disentuh**.
+5. Pindahkan akun ke unit barunya dari halaman Akun Pengguna. Kode unit = penanda tangan: akun BAU yang memberi nomor surat Rektor dan a.n. Rektor **tetap di unit `UNIGA`**; untuk surat Kepala BAU sendiri buat akun di unit `111`. Akun Wakil Rektor I dan II pindah ke `101` dan `102` (hanya untuk surat yang mereka tandatangani sendiri). Begitu juga akun yang unit lamanya masuk daftar **Tidak disentuh** atau **Dinonaktifkan**.
 6. Buat satu nomor uji, lalu batalkan nomor itu dengan alasan "uji go-live".
 
 Bila penerapan dilakukan sebelum pergantian tahun, nomor Desember 2026 ikut memakai kode dan template baru. Karena itu lakukan setelah 31 Desember.
@@ -74,12 +83,13 @@ Tidak ada tombol pembatalan. Bila hasilnya keliru, pulihkan dari cabang cadangan
 ## Bila format baru ditolak
 
 - Tidak melakukan apa-apa: aplikasi tetap dengan penomoran sekarang.
-- Atau menerapkan dengan template lama, `[NO]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]`. Bentuk nomor tetap seperti sekarang, tetapi kode unitnya jelas: `012/ST/UNIGA.WR1/I/2027`. Ketik template itu di halaman sebelum menerapkan.
+- Atau menerapkan dengan template lama, `[NO]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]`. Unit Rektor tetap seperti sekarang (`012/ST/UNIGA/I/2027`); unit lain mendapat `/UNIGA` sesudah kodenya (`012/ST/101/UNIGA/I/2027`). Ketik template itu di halaman sebelum menerapkan.
 
 ## Yang belum termasuk
 
 - Nomor sisipan otomatis (`57.1`). Sisipan masih memakai cara sekarang: nomor diisi admin, alasan wajib.
 - Mengambil beberapa nomor sekaligus untuk SK serangkaian.
-- Kode klasifikasi dan surat rahasia (R/SR).
-- Bentuk "Nomor X Tahun Y" untuk Peraturan Rektor dan Surat Edaran. Keduanya bernomor seperti jenis lain, misalnya `2/UNIGA/SE/2027`.
+- Kode prodi pada surat Dekan dengan penghitung fakultas (`11/011/SK/FEB/UNIGA`, nomor 11 dari buku FEB). Sekarang kode prodi datang dari unit prodi, jadi penghitungnya per prodi; rancangan penghitung gabungan ada di PR #66.
+- Surat rahasia (R/SR).
+- Bentuk "Nomor X Tahun Y" untuk Peraturan Rektor dan Surat Edaran. Keduanya bernomor seperti jenis lain, misalnya `2/SE/UNIGA/I/2027`.
 - Pembatasan jenis surat per jenjang unit (misalnya SK hanya untuk Rektor dan Dekan). Semua jenis baru tersedia untuk semua unit.
