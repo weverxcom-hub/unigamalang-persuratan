@@ -14,6 +14,8 @@ import { renameFile as renameGdriveFile } from "@/lib/gdrive";
 import { buildArchiveFilename } from "@/lib/archive-filename";
 import type { ArchiveListItem } from "@/lib/types";
 import { runAfter } from "@/lib/after";
+import { notifyInternalRecipients } from "@/lib/delivery-notify";
+import { MAX_EXTERNAL_RECIPIENTS, MAX_RECIPIENT_NAME } from "@/lib/delivery";
 import { validateDataUrlContent } from "@/lib/file-signature";
 import { serialiseArchive, serialiseArchiveList, ccInclude } from "./serialise";
 import { MAX_CC_UNITS, ccReadableWhere, normaliseCcUnitIds } from "@/lib/cc";
@@ -33,7 +35,7 @@ function appUrl(req: Request): string {
 // -------------------------------------------------------------------------
 // GET /api/archives
 // Filters: unitId, letterTypeId, direction, status, q (subject/sender/number),
-//          dateFrom, dateTo, year, includeDeleted (SUPER_ADMIN only)
+//          dateFrom, dateTo, year, delivery=pending, includeDeleted (SUPER_ADMIN only)
 // -------------------------------------------------------------------------
 
 export async function GET(req: Request) {
@@ -96,6 +98,18 @@ export async function GET(req: Request) {
         { externalSender: { contains: t, mode: "insensitive" } },
       ],
     }));
+  }
+
+  // Pengiriman belum lengkap: issued outgoing letters with an outside
+  // recipient not marked sent or a UNIGA unit that has not confirmed.
+  if (url.searchParams.get("delivery") === "pending") {
+    const pending: Prisma.ArchiveWhereInput = {
+      status: "ISSUED",
+      direction: "OUTGOING",
+      OR: [{ deliveries: { some: { sentAt: null } } }, { ccUnits: { some: { receivedAt: null } } }],
+    };
+    const prior = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
+    where.AND = [...prior, pending];
   }
 
   // Explicit date range (dateFrom/dateTo) takes precedence over the year
@@ -181,6 +195,11 @@ const createSchema = z
     recipient: z.string().min(2, "Tujuan wajib diisi"),
     // Tembusan: id unit lain yang menerima salinan (hanya surat keluar).
     ccUnitIds: z.array(z.string().min(1)).max(MAX_CC_UNITS, `Tembusan maksimal ${MAX_CC_UNITS} unit`).optional(),
+    // Penerima di luar UNIGA (pengiriman dicatat kemudian).
+    externalRecipients: z
+      .array(z.string().trim().min(2, "Nama penerima minimal 2 karakter").max(MAX_RECIPIENT_NAME))
+      .max(MAX_EXTERNAL_RECIPIENTS, `Penerima luar maksimal ${MAX_EXTERNAL_RECIPIENTS}`)
+      .optional(),
     externalSender: z.string().max(200).nullable().optional(),
     unitId: z.string().min(1),
     letterTypeId: z.string().min(1),
@@ -504,6 +523,14 @@ async function postImpl(req: Request) {
           isInsert: isInsertArchive,
           insertReason: isInsertArchive ? input.insertReason!.trim() : null,
           ccUnits: { create: ccUnitIds.map((id) => ({ unitId: id })) },
+          deliveries: {
+            create:
+              input.direction === "OUTGOING"
+                ? [...new Map((input.externalRecipients ?? []).map((n) => [n.toLowerCase(), n])).values()].map(
+                    (name) => ({ name })
+                  )
+                : [],
+          },
         },
         include: ccInclude,
       });
@@ -560,6 +587,9 @@ async function postImpl(req: Request) {
   // until they settle — a fire-and-forget IIFE without it gets terminated
   // when the response is flushed and the work silently disappears.
   runAfter("archive.created", async () => {
+    if (archive.direction === "OUTGOING" && archive.status === "ISSUED") {
+      await notifyInternalRecipients(archive.id, appUrl(req));
+    }
     if (archive.direction === "INCOMING") {
       const admins = await prisma.user.findMany({
         where: { unitId: archive.unitId, role: "ADMIN_UNIT", deletedAt: null },

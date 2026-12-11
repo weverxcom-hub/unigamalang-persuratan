@@ -46,6 +46,7 @@ export default async function ArchivesPage() {
       </div>
       <ArchivesClient
         units={units}
+        allUnits={unitsRaw.map((u) => ({ id: u.id, code: u.code, name: u.name }))}
         letterTypes={letterTypes}
         role={session.role}
         sessionUnitId={session.unitId}

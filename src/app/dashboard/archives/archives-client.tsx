@@ -50,6 +50,7 @@ import {
   Ban,
   CheckCircle2,
   XCircle,
+  Truck,
 } from "lucide-react";
 import type { Archive, ArchiveListItem, ArchiveStatus, Role } from "@/lib/types";
 import {
@@ -60,6 +61,7 @@ import {
 } from "@/lib/upload-client";
 import { bundleProofFiles, isImageFile } from "@/lib/proof-bundle";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeliveryChip, DeliveryDialog } from "@/components/app/delivery-dialog";
 
 interface Props {
   units: { id: string; code: string; name: string; formatTemplate?: string; allowedLetterTypeIds?: string[] }[];
@@ -68,6 +70,8 @@ interface Props {
   sessionUnitId: string | null;
   sessionUserId: string;
   sessionUserName: string;
+  /** All active units, for adding recipients in the delivery dialog. */
+  allUnits?: { id: string; code: string; name: string }[];
 }
 
 const YEAR_OPTIONS = (() => {
@@ -149,6 +153,7 @@ export function ArchivesClient({
   sessionUnitId,
   sessionUserId,
   sessionUserName,
+  allUnits = [],
 }: Props) {
   const [archives, setArchives] = useState<ArchiveListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -170,6 +175,11 @@ export function ArchivesClient({
   const [statusFilter, setStatusFilter] = useState<string>(initialStatus);
   const [dateFrom, setDateFrom] = useState<string>("");
   const [dateTo, setDateTo] = useState<string>("");
+  // Deep link /dashboard/archives?pengiriman=tertunda (BAU's "belum terkirim").
+  const [deliveryFilter, setDeliveryFilter] = useState<string>(
+    searchParams?.get("pengiriman") === "tertunda" ? "pending" : "__all"
+  );
+  const [deliveryArchive, setDeliveryArchive] = useState<ArchiveListItem | null>(null);
   const [disposeArchive, setDisposeArchive] = useState<ArchiveListItem | null>(null);
   const [voidArchive, setVoidArchive] = useState<ArchiveListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -191,6 +201,7 @@ export function ArchivesClient({
       if (statusFilter !== "__all") params.set("status", statusFilter);
       if (dateFrom) params.set("dateFrom", dateFrom);
       if (dateTo) params.set("dateTo", dateTo);
+      if (deliveryFilter === "pending") params.set("delivery", "pending");
       params.set("page", String(page));
       params.set("pageSize", "50");
       const res = await fetch(`/api/archives?${params.toString()}`);
@@ -203,7 +214,7 @@ export function ArchivesClient({
     } finally {
       setLoading(false);
     }
-  }, [q, unitId, letterTypeId, year, direction, statusFilter, dateFrom, dateTo, page]);
+  }, [q, unitId, letterTypeId, year, direction, statusFilter, dateFrom, dateTo, deliveryFilter, page]);
 
   useEffect(() => {
     fetchArchives();
@@ -226,6 +237,7 @@ export function ArchivesClient({
     setStatusFilter("__all");
     setDateFrom("");
     setDateTo("");
+    setDeliveryFilter("__all");
     setPage(1);
   }
 
@@ -438,7 +450,21 @@ export function ArchivesClient({
                 onChange={(e) => setDateTo(e.target.value)}
               />
             </div>
-            <div />
+            <Select
+              value={deliveryFilter}
+              onValueChange={(v) => {
+                setDeliveryFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger aria-label="Pengiriman">
+                <SelectValue placeholder="Pengiriman" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all">Semua Pengiriman</SelectItem>
+                <SelectItem value="pending">Belum terkirim / belum diterima</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Mobile: card list */}
@@ -491,12 +517,15 @@ export function ArchivesClient({
                   </p>
                   {a.ccUnits.length > 0 && (
                     <p className="text-xs text-muted-foreground">
-                      Tembusan: {a.ccUnits.map((c) => c.code).join(", ")}
+                      Penerima di UNIGA: {a.ccUnits.map((c) => c.code).join(", ")}
                     </p>
                   )}
+                  <div className="mt-1">
+                    <DeliveryChip summary={a.delivery} onClick={() => setDeliveryArchive(a)} />
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {formatDate(a.date)} · {a.unitCode}
-                    {sessionUnitId && a.unitId !== sessionUnitId && role !== "SUPER_ADMIN" && " · Tembusan untuk unit Anda"}
+                    {sessionUnitId && a.unitId !== sessionUnitId && role !== "SUPER_ADMIN" && " · Surat untuk unit Anda"}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {role !== "USER" && a.status === "PENDING" && (
@@ -524,6 +553,12 @@ export function ArchivesClient({
                     ) : a.fileName ? (
                       <span className="text-xs italic text-muted-foreground">{a.fileName}</span>
                     ) : null}
+                    {a.direction === "OUTGOING" && a.status !== "VOID" && a.status !== "PENDING" && (
+                      <Button size="sm" variant="outline" onClick={() => setDeliveryArchive(a)}>
+                        <Truck className="h-4 w-4" />
+                        Pengiriman
+                      </Button>
+                    )}
                     {role !== "USER" &&
                       (a.status === "PENDING_PROOF" || a.status === "OVERDUE") && (
                         <Button
@@ -605,19 +640,20 @@ export function ArchivesClient({
                             className="block truncate text-[11px] text-muted-foreground"
                             title={a.ccUnits.map((c) => c.name).join(", ")}
                           >
-                            Tembusan: {a.ccUnits.map((c) => c.code).join(", ")}
+                            Penerima di UNIGA: {a.ccUnits.map((c) => c.code).join(", ")}
                           </span>
                         )}
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline">{a.unitCode}</Badge>
                         {sessionUnitId && a.unitId !== sessionUnitId && role !== "SUPER_ADMIN" && (
-                          <Badge variant="secondary" className="ml-1">Tembusan</Badge>
+                          <Badge variant="secondary" className="ml-1">Untuk unit Anda</Badge>
                         )}
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <Badge variant={statusVariant(a.status)}>{STATUS_LABEL[a.status]}</Badge>
+                          <DeliveryChip summary={a.delivery} onClick={() => setDeliveryArchive(a)} />
                           {a.isInsert && (
                             <Badge
                               variant="outline"
@@ -695,6 +731,17 @@ export function ArchivesClient({
                                 </Button>
                               )}
                             </>
+                          )}
+                          {a.direction === "OUTGOING" && a.status !== "VOID" && a.status !== "PENDING" && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Pengiriman"
+                              title="Pengiriman"
+                              onClick={() => setDeliveryArchive(a)}
+                            >
+                              <Truck className="h-4 w-4" />
+                            </Button>
                           )}
                           {role !== "USER" &&
                             (a.status === "PENDING_PROOF" || a.status === "OVERDUE") && (
@@ -777,6 +824,12 @@ export function ArchivesClient({
       />
 
       <ProofViewDialog archive={viewArchive} onOpenChange={(open) => !open && setViewArchive(null)} />
+      <DeliveryDialog
+        archive={deliveryArchive}
+        units={allUnits.filter((u) => u.id !== deliveryArchive?.unitId)}
+        onOpenChange={(open) => !open && setDeliveryArchive(null)}
+        onChanged={fetchArchives}
+      />
 
       <DispositionDialog
         archive={disposeArchive}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
+import { runDeliveryReminders } from "@/lib/delivery-notify";
 
 /**
  * Cron endpoint that flips PENDING_PROOF archives older than 14 days into
@@ -44,8 +45,17 @@ export async function GET(req: Request) {
     select: { id: true, number: true, unitId: true, unitCode: true },
   });
 
+  // Pengiriman: remind issuers about unsent letters and recipient units about
+  // unconfirmed ones (each once). Shares this daily cron (Hobby plan limit).
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
+  const reminders = await runDeliveryReminders(now, appUrl).catch((e) => {
+    // eslint-disable-next-line no-console
+    console.error("[cron/mark-overdue] delivery reminders failed", e);
+    return null;
+  });
+
   if (candidates.length === 0) {
-    return NextResponse.json({ markedOverdue: 0, cutoff: cutoff.toISOString() });
+    return NextResponse.json({ markedOverdue: 0, cutoff: cutoff.toISOString(), reminders });
   }
 
   // updateMany re-asserts status = 'PENDING_PROOF'. If a concurrent request
@@ -87,6 +97,7 @@ export async function GET(req: Request) {
   });
 
   return NextResponse.json({
+    reminders,
     markedOverdue: updatedCount,
     candidates: candidates.length,
     cutoff: cutoff.toISOString(),

@@ -16,6 +16,7 @@ import {
 } from "@/lib/upload-client";
 import { formatSequence, splitTemplate } from "@/lib/format";
 import { CcUnitPicker, type CcUnitOption } from "@/components/app/cc-unit-picker";
+import { parseExternalRecipients } from "@/lib/delivery";
 import {
   SIGNER_LABEL,
   SIGNER_SUFFIX,
@@ -78,6 +79,7 @@ export function GenerateForm({
   const [recipient, setRecipient] = useState("");
   const [ccUnitIds, setCcUnitIds] = useState<string[]>([]);
   const [signer, setSigner] = useState<Signer>("UNIT");
+  const [externalRecipients, setExternalRecipients] = useState("");
   const [previewSeq, setPreviewSeq] = useState<number | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -243,6 +245,11 @@ export function GenerateForm({
       setError(signerError);
       return;
     }
+    const external = parseExternalRecipients(externalRecipients);
+    if (external.error) {
+      setError(external.error);
+      return;
+    }
     if (isInsert) {
       const trimmed = manualNo.trim();
       if (!trimmed) {
@@ -275,6 +282,7 @@ export function GenerateForm({
           subject,
           recipient,
           ccUnitIds,
+          externalRecipients: external.names,
           signer,
           direction: "OUTGOING",
           manualNumber,
@@ -763,14 +771,29 @@ export function GenerateForm({
       </div>
 
       <div className="space-y-2 md:col-span-2">
-        <Label>Tembusan (CC) — opsional</Label>
+        <Label>Penerima di UNIGA (unit) — opsional</Label>
         <CcUnitPicker
           units={ccUnitOptions.filter((u) => u.id !== unitId)}
           value={ccUnitIds}
           onChange={setCcUnitIds}
         />
         <p className="text-xs text-muted-foreground">
-          Unit yang dipilih dapat melihat surat ini (hanya baca) setelah berstatus ISSUED.
+          Termasuk unit tembusan. Setelah scan surat diunggah (Terbit), unit ini menerima surat lewat aplikasi dan
+          email, lalu menekan &quot;Sudah diterima&quot;. Tidak perlu kirim foto lewat WhatsApp.
+        </p>
+      </div>
+      <div className="space-y-2 md:col-span-2">
+        <Label htmlFor="external-recipients">Penerima di luar UNIGA — opsional, satu per baris</Label>
+        <textarea
+          id="external-recipients"
+          rows={2}
+          value={externalRecipients}
+          onChange={(e) => setExternalRecipients(e.target.value)}
+          placeholder={"Wali Kota Malang\nKepala LLDIKTI Wilayah VII"}
+          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+        />
+        <p className="text-xs text-muted-foreground">
+          Setelah surat dikirim, catat cara dan tanggal kirimnya di menu Pengarsipan → Pengiriman.
         </p>
       </div>
 

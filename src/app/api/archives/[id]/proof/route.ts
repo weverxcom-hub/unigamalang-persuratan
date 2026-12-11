@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
+import { runAfter } from "@/lib/after";
+import { notifyInternalRecipients } from "@/lib/delivery-notify";
 import { deleteFromBlob } from "@/lib/blob";
 import {
   deleteFile as deleteGdriveFile,
@@ -238,6 +240,13 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
       },
       tx
     );
+    return { u, flipped: flip.count > 0 };
+  }).then(({ u, flipped }) => {
+    // Now ISSUED: the recipient units get the letter and are asked to confirm.
+    if (flipped) {
+      const base = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
+      runAfter("delivery.issued", () => notifyInternalRecipients(u.id, base));
+    }
     return u;
   });
 
