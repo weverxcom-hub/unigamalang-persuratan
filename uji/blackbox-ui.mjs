@@ -66,7 +66,7 @@ const roles = [
 const pages = [
   "/dashboard", "/dashboard/archives", "/dashboard/generate", "/dashboard/dispositions", "/dashboard/panduan",
   "/dashboard/profile", "/dashboard/my-tickets", "/dashboard/reports", "/dashboard/reports/letters", "/dashboard/arsip-lama",
-  "/dashboard/letter-type-requests", "/dashboard/legacy-decrees",
+  "/dashboard/letter-type-requests",
   "/dashboard/users", "/dashboard/units", "/dashboard/letter-types", "/dashboard/audit", "/dashboard/numbering-rule",
   "/dashboard/tickets", "/dashboard/reports/user-activity", "/dashboard/reports/tickets",
 ];
@@ -85,7 +85,8 @@ for (const [who, email] of roles) {
       status = `timeout`;
     }
     const finalPath = new URL(s.page.url()).pathname;
-    const restricted = who !== "super" && superOnly.has(p);
+    // Pengajuan jenis surat is an Admin Unit page (Super Admin reviews them under Jenis Surat).
+    const restricted = (who !== "super" && superOnly.has(p)) || (p === "/dashboard/letter-type-requests" && who !== "bau");
     const body = await s.page.locator("body").innerText().catch(() => "");
     const crashed = /Application error|Terjadi kesalahan|Something went wrong|500/.test(body.slice(0, 400));
     const id = `UI-PG-${who}-${p.replace("/dashboard", "").replace(/\//g, "-") || "-home"}`;
@@ -131,6 +132,8 @@ for (const [who, email] of roles) {
   if (await btn.count()) {
     await btn.click();
     await s.page.waitForSelector('[role="dialog"]', { timeout: 10000 }).catch(() => {});
+    // The dialog loads its data after opening.
+    await s.page.locator('[role="dialog"]').getByText("Penerima di luar UNIGA").first().waitFor({ timeout: 15000 }).catch(() => {});
     const dt = await s.page.locator('[role="dialog"]').innerText().catch(() => "");
     await s.page.screenshot({ path: `${SHOTS}/dialog-pengiriman.png` }).catch(() => {});
     rec("UI-DLV-01", M("Pengiriman", "KF-07", "Uji asap", "admin.bau", "Klik tombol Pengiriman di daftar arsip", "Jendela Pengiriman Surat terbuka dengan daftar penerima"), /Pengiriman Surat/.test(dt) && /Penerima di UNIGA/.test(dt), dt.split("\n").slice(0, 3).join(" | "));

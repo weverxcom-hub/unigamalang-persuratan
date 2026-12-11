@@ -60,11 +60,6 @@
 }
 
 @layer base {
-  /* Long unbroken codes (number templates, letter numbers) must wrap on
-     phones instead of widening the whole page. */
-  code {
-    overflow-wrap: anywhere;
-  }
   * {
     @apply border-border;
   }

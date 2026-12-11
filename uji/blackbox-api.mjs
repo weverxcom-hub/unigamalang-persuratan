@@ -300,7 +300,7 @@ await tc("NUM-22", NUM("", "", ""), async () => {
   rec("NUM-24", NUM("", "Sisipan memakai nomor yang sudah ada", "409 (nomor unik)", "Partisi ekuivalen (tidak valid)"), dup.status === 409, short(dup), dup.ms);
   const noIns = await mk(u.bau, { manualNumber: `999/EKS/111/UNIGA/XII/2026` });
   rec("NUM-25", NUM("", "Nomor manual surat keluar tanpa tanda sisipan", "400", "Uji negatif"), noIns.status === 400, short(noIns), noIns.ms);
-  const staffIns = await mk(u.staf, { unitId: U.FEB.id, isInsert: true, manualNumber: "1.1/EKS/FEB/UNIGA/XII/2026", insertReason: "Uji staf sisipan" });
+  const staffIns = await mk(u.staf, { unitId: U.FEB.id, isInsert: true, manualNumber: `${900 + Math.floor(Math.random() * 99000)}.1/EKS/FEB/UNIGA/XII/2026`, insertReason: "Uji staf sisipan" });
   rec("NUM-26", NUM("", "Staf membuat surat sisipan (panduan: staf tidak boleh)", "403", "Matriks peran × aksi", "staf.feb"), staffIns.status === 403, `${short(staffIns)} ${staffIns.json?.archive?.status ?? ""}`, staffIns.ms);
 });
 

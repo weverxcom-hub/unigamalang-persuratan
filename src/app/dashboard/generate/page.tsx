@@ -57,7 +57,7 @@ export default async function GeneratePage() {
         <h1 className="text-2xl font-bold tracking-tight">Penomoran Surat Otomatis</h1>
         <p className="text-sm text-muted-foreground">
           {policy ? "Format yang berlaku" : "Format default"}:{" "}
-          <code className="rounded bg-muted px-1.5 py-0.5">{template}</code>
+          <code className="rounded bg-muted px-1.5 py-0.5 [overflow-wrap:anywhere]">{template}</code>
           &nbsp;&mdash; contoh: <strong>{formatExample(template, month, year)}</strong>. Nomor urut berjalan per
           unit dan jenis surat, kembali ke {formatSequence(template, 1)} setiap 1 Januari.
         </p>

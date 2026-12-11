@@ -2,17 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { gdriveAvailable, createResumableSession } from "@/lib/gdrive";
+import { PROOF_ALLOWED_MIME } from "@/lib/gdrive-mime";
 
-const ALLOWED_MIME = [
-  "image/png",
-  "image/jpeg",
-  "image/jpg",
-  "image/webp",
-  "image/gif",
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-];
+const ALLOWED_MIME = PROOF_ALLOWED_MIME;
 
 const MAX_SIZE = 25 * 1024 * 1024; // 25 MB — Drive resumable upload bypasses the 4.5MB Vercel cap.
 
