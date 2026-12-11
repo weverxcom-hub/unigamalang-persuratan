@@ -213,6 +213,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
         </p>
         <Table
           head={["Penanda tangan", "Bentuk", "Contoh"]}
+          nowrap={[2]}
           rows={[
             ["Rektor, termasuk a.n. Rektor", "nomor/jenis/UNIGA/bulan/tahun", examples.find((e) => e.unitCode === "UNIGA")!.number],
             ["Yayasan", "nomor/jenis/YAS/bulan/tahun", examples.find((e) => e.unitCode === "YAS")!.number],
@@ -259,11 +260,12 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
           <div key={group} className="space-y-2">
             <h3 className="font-semibold">{group}</h3>
             <Table
-              head={["Penanda tangan", "Keperluan", "Jenis", "Nomor", "Keterangan"]}
-              mono={3}
+              head={["Nomor", "Penanda tangan", "Keperluan", "Jenis", "Keterangan"]}
+              mono={0}
+              nowrap={[3]}
               rows={examples
                 .filter((e) => e.group === group)
-                .map((e) => [e.signer, e.situation, e.typeCode, e.number, e.note])}
+                .map((e) => [e.number, e.signer, e.situation, e.typeCode, e.note])}
             />
           </div>
         ))}
@@ -526,7 +528,17 @@ function Note({ children, tone = "warn" }: { children: React.ReactNode; tone?: "
   return <div className={`rounded-md border p-3 ${cls}`}>{children}</div>;
 }
 
-function Table({ head, rows, mono }: { head: string[]; rows: React.ReactNode[][]; mono?: number }) {
+function Table({
+  head,
+  rows,
+  mono,
+  nowrap = [],
+}: {
+  head: string[];
+  rows: React.ReactNode[][];
+  mono?: number;
+  nowrap?: number[];
+}) {
   return (
     <div className="overflow-x-auto rounded-md border">
       <table className="w-full border-collapse text-left text-sm">
@@ -543,7 +555,10 @@ function Table({ head, rows, mono }: { head: string[]; rows: React.ReactNode[][]
           {rows.map((row, i) => (
             <tr key={i} className="border-t align-top">
               {row.map((cell, j) => (
-                <td key={j} className={`px-3 py-2 ${j === mono ? "whitespace-nowrap font-mono" : ""}`}>
+                <td
+                  key={j}
+                  className={`px-3 py-2 ${j === mono ? "whitespace-nowrap font-mono" : nowrap.includes(j) ? "whitespace-nowrap" : ""}`}
+                >
                   {cell}
                 </td>
               ))}
