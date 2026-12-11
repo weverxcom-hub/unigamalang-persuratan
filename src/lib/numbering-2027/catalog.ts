@@ -170,7 +170,7 @@ export const LETTER_TYPES_2027: CatalogEntry[] = [
 ];
 
 /**
- * Letter types dropped by the 9 December decisions: PER and SOP go into SK,
+ * Letter types dropped by the 9 December decisions: SOP goes into SK, PER and
  * PGM into SE, SU/ND/SD/Memo into EKS or INT, and notula, laporan and telaah
  * staf get no number. When the rule is applied, an active row with one of
  * these codes that no catalog entry claimed is deactivated. Archives keep
