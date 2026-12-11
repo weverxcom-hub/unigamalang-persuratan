@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildExamples, EXAMPLE_GROUPS } from "@/lib/numbering-2027/examples";
-import { newUnitDefaultTemplate, TEMPLATE_2027 } from "@/lib/numbering-2027/catalog";
-import { DEFAULT_FORMAT_TEMPLATE, renderFormat } from "@/lib/format";
+import { newUnitDefaultTemplate, TEMPLATE_2027, unitTemplate } from "@/lib/numbering-2027/catalog";
+import { DEFAULT_FORMAT_TEMPLATE, renderFormat, splitTemplate } from "@/lib/format";
 
 describe("2027 worked examples", () => {
   const rows = buildExamples(TEMPLATE_2027, 2027, 1);
@@ -40,5 +40,22 @@ describe("newUnitDefaultTemplate", () => {
     expect(renderFormat(t, { sequence: 3, unitCode: "211", letterTypeCode: "ST", month: 1, year: 2027 })).toBe(
       "3/ST/211/UNIGA/I/2027"
     );
+  });
+});
+
+describe("sisipan form on 2027 templates", () => {
+  const ctx = { unitCode: "012", letterTypeCode: "SKT", month: 12, year: 2026 };
+
+  it("leaves only the sequence editable for a prodi, so 5.1 lands before the prodi code", () => {
+    const { prefix, suffix } = splitTemplate(unitTemplate(TEMPLATE_2027, { kind: "prodi", faculty: "FEB" }), ctx);
+    expect(prefix).toBe("");
+    expect(`${prefix}5.1${suffix}`).toBe("5.1/012/SKT/FEB/UNIGA/XII/2026");
+  });
+
+  it("works the same for a unit and for the Rektor", () => {
+    const unit = splitTemplate(unitTemplate(TEMPLATE_2027, { kind: "unit" }), { ...ctx, unitCode: "101", letterTypeCode: "ST" });
+    expect(`${unit.prefix}36.1${unit.suffix}`).toBe("36.1/ST/101/UNIGA/XII/2026");
+    const root = splitTemplate(TEMPLATE_2027, { ...ctx, unitCode: "UNIGA", letterTypeCode: "SK" });
+    expect(`${root.prefix}36.1${root.suffix}`).toBe("36.1/SK/UNIGA/XII/2026");
   });
 });
