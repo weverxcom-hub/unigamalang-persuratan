@@ -1,5 +1,6 @@
 "use client";
 import { RELAY_MAX_BYTES } from "@/lib/gdrive-mime";
+import { FileReadError, snapshotFile } from "@/lib/file-snapshot";
 
 // Vercel's serverless body limit is 4.5MB; a 3MB binary file becomes a
 // ~4MB JSON-encoded data URL once base64-wrapped, leaving very little
@@ -150,8 +151,16 @@ async function tryGdriveUpload(file: File): Promise<UploadedAsset | null> {
  */
 export async function uploadProofAsset(
   _userId: string,
-  file: File
+  picked: File
 ): Promise<UploadedAsset> {
+  // Work on an in-memory copy so a retry or the relay never re-reads a file
+  // that changed on disk (see file-snapshot.ts).
+  let file: File;
+  try {
+    file = await snapshotFile(picked);
+  } catch (e) {
+    throw new UploadError(e instanceof FileReadError ? e.message : "Berkas tidak bisa dibaca.");
+  }
   if (!ALLOWED_MIME_PREFIXES.some((p) => file.type.startsWith(p))) {
     throw new UploadError("Hanya gambar, PDF, atau Word yang diperbolehkan.");
   }
