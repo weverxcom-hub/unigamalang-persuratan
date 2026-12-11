@@ -119,6 +119,43 @@ Buka: ${link}`;
   return { html, text };
 }
 
+/**
+ * Generic notice about one letter: "Surat untuk unit Anda", reminders to
+ * send or to confirm receipt. `lines` are label/value rows.
+ */
+export function renderLetterNoticeEmail(params: {
+  title: string;
+  recipientName: string;
+  intro: string;
+  lines: [string, string][];
+  action: string;
+  appUrl: string;
+  archiveId: string;
+}): { html: string; text: string } {
+  const link = `${params.appUrl}/dashboard/archives?highlight=${encodeURIComponent(params.archiveId)}`;
+  const text = `${params.intro}
+
+${params.lines.map(([k, v]) => `${k}: ${v}`).join("\n")}
+
+${params.action}: ${link}`;
+  const rows = params.lines
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:6px 0; color:#6b7280; vertical-align:top;">${escapeHtml(k)}</td><td style="padding:6px 0;">${escapeHtml(v)}</td></tr>`
+    )
+    .join("");
+  const html = `<!doctype html><html><body style="font-family: system-ui, sans-serif; background:#f6f7f9; padding:24px;">
+  <div style="max-width:560px; margin:0 auto; background:#fff; border-radius:12px; padding:24px; border:1px solid #e5e7eb;">
+    <h2 style="margin:0 0 8px; color:#7f1d1d;">${escapeHtml(params.title)}</h2>
+    <p style="margin:0 0 16px; color:#374151;">Halo <strong>${escapeHtml(params.recipientName)}</strong>, ${escapeHtml(params.intro)}</p>
+    <table style="width:100%; border-collapse:collapse; color:#111827;">${rows}</table>
+    <p style="margin:20px 0 0;"><a href="${link}" style="display:inline-block; padding:10px 16px; background:#991b1b; color:#fff; text-decoration:none; border-radius:8px;">${escapeHtml(params.action)}</a></p>
+  </div>
+  <p style="max-width:560px; margin:12px auto 0; color:#6b7280; font-size:12px;">Universitas Gajayana Malang · Sistem Manajemen Persuratan</p>
+</body></html>`;
+  return { html, text };
+}
+
 export function escapeHtml(s: string): string {
   return String(s)
     .replace(/&/g, "&amp;")

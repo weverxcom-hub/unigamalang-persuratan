@@ -1,21 +1,35 @@
 import type { Archive as PrismaArchive } from "@prisma/client";
 import type { Archive, ArchiveListItem } from "@/lib/types";
+import { summariseDelivery } from "@/lib/delivery";
 
 /** Prisma archive, optionally loaded with `include: ccInclude`. */
 export type ArchiveWithCc = PrismaArchive & {
-  ccUnits?: { unit: { id: string; code: string; name: string } }[];
+  ccUnits?: { receivedAt?: Date | null; tracked?: boolean; unit: { id: string; code: string; name: string } }[];
+  deliveries?: { sentAt: Date | null }[];
 };
 
 /** Pass as `include` wherever an archive is serialised so CC units are returned. */
 export const ccInclude = {
   ccUnits: {
-    select: { unit: { select: { id: true, code: true, name: true } } },
+    select: { receivedAt: true, tracked: true, unit: { select: { id: true, code: true, name: true } } },
     orderBy: { unit: { code: "asc" } },
   },
+  // Only what the list's delivery summary needs.
+  deliveries: { select: { sentAt: true } },
 } as const;
 
 function serialiseCc(a: ArchiveWithCc) {
-  return (a.ccUnits ?? []).map((c) => c.unit);
+  return (a.ccUnits ?? []).map((c) => ({
+    ...c.unit,
+    receivedAt: c.receivedAt ? c.receivedAt.toISOString() : null,
+  }));
+}
+
+function serialiseDelivery(a: ArchiveWithCc) {
+  return summariseDelivery({
+    ccUnits: (a.ccUnits ?? []).filter((c) => c.tracked !== false).map((c) => ({ receivedAt: c.receivedAt ?? null })),
+    deliveries: a.deliveries,
+  });
 }
 
 export function serialiseArchive(a: ArchiveWithCc): Archive {
@@ -47,6 +61,7 @@ export function serialiseArchive(a: ArchiveWithCc): Archive {
     insertReason: a.insertReason,
     signer: a.signer,
     ccUnits: serialiseCc(a),
+    delivery: serialiseDelivery(a),
   };
 }
 
@@ -79,6 +94,7 @@ export function serialiseArchiveList(a: ArchiveWithCc): ArchiveListItem {
     isInsert: a.isInsert,
     insertReason: a.insertReason,
     ccUnits: serialiseCc(a),
+    delivery: serialiseDelivery(a),
     hasProof,
   };
 }

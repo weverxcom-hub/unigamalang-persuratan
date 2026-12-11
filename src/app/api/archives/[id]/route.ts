@@ -7,6 +7,7 @@ import { deleteFromBlob } from "@/lib/blob";
 import { deleteFile as deleteGdriveFile } from "@/lib/gdrive";
 import { fireWebhook } from "@/lib/webhook";
 import { runAfter } from "@/lib/after";
+import { notifyInternalRecipients } from "@/lib/delivery-notify";
 import { allocateNextNumber } from "@/lib/numbering";
 import { serialiseArchive, ccInclude } from "../serialise";
 import { ccReadableWhere } from "@/lib/cc";
@@ -241,6 +242,9 @@ export async function PATCH(req: Request, { params: paramsPromise }: { params: P
     }
 
     runAfter("archive.approved", async () => {
+      if (updated.status === "ISSUED" && updated.direction === "OUTGOING") {
+        await notifyInternalRecipients(updated.id, process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin);
+      }
       await fireWebhook({
         event: "archive.approved",
         archiveId: updated.id,

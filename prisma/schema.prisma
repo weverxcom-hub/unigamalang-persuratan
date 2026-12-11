@@ -360,6 +360,10 @@ model Archive {
   auditLogs    AuditLog[]
   // Tembusan (CC): unit lain yang menerima salinan surat ini.
   ccUnits      ArchiveCc[]
+  // Penerima di luar UNIGA and how/when the letter reached them.
+  deliveries   ArchiveDelivery[]
+  // Set once the cron has reminded the issuer about unsent external copies.
+  deliveryRemindedAt DateTime?
 
   @@index([unitId])
   @@index([letterTypeId])
@@ -381,9 +385,44 @@ model ArchiveCc {
   unitId    String
   unit      Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  // Penerima di UNIGA: the unit itself confirms receipt in the app.
+  receivedAt     DateTime?
+  receivedById   String?
+  receivedByName String?
+  // Set once the cron has reminded the unit to confirm.
+  remindedAt     DateTime?
+  // False for tembusan recorded before delivery tracking existed: they are
+  // not counted, listed as pending or reminded.
+  tracked        Boolean   @default(true)
 
   @@id([archiveId, unitId])
   @@index([unitId])
+}
+
+enum DeliveryMethod {
+  FISIK
+  POS
+  EMAIL
+  WHATSAPP
+  DIAMBIL
+  LAINNYA
+}
+
+/// A recipient outside UNIGA (no account) and the issuer's record of sending.
+model ArchiveDelivery {
+  id         String          @id @default(cuid())
+  archiveId  String
+  archive    Archive         @relation(fields: [archiveId], references: [id], onDelete: Cascade)
+  name       String
+  method     DeliveryMethod?
+  sentAt     DateTime?
+  // Resi, alamat email, nama penerima fisik, dll.
+  note       String?
+  sentById   String?
+  sentByName String?
+  createdAt  DateTime        @default(now())
+
+  @@index([archiveId])
 }
 
 /// Historical SK/SE (Surat Keputusan / Surat Edaran) records recapped by BP3M

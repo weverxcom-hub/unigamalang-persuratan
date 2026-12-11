@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Role } from "@/lib/types";
 import { TEMPLATE_2027, UNITS_2027, unitTemplate } from "@/lib/numbering-2027/catalog";
-import { buildExamples, EXAMPLE_GROUPS } from "@/lib/numbering-2027/examples";
+import { buildExamples, EXAMPLE_GROUPS, EXAMPLE_SPECS } from "@/lib/numbering-2027/examples";
 import { buildTypeGuide, CHOOSE_STEPS, NAME_TO_CODE, TYPE_GUIDE_SPECS } from "@/lib/numbering-2027/letter-type-guide";
 import { PanduanHelp, PanduanToolbar, type QuickQuestion } from "./panduan-tools";
 
@@ -69,7 +69,7 @@ const TOC: TocItem[] = [
   {
     id: "contoh",
     label: "Contoh nomor surat",
-    desc: "42 contoh untuk pimpinan, biro, lembaga, fakultas, dan prodi.",
+    desc: `${EXAMPLE_SPECS.length} contoh untuk pimpinan, biro, lembaga, fakultas, dan prodi.`,
     subs: EXAMPLE_GROUPS.map((g) => [`contoh-${slug(g)}`, g]),
   },
   { id: "kode-unit", label: "Daftar kode unit", desc: "Kode setiap unit: UNIGA, 101, 111, FEB, 011, dan lainnya." },
@@ -87,6 +87,11 @@ const TOC: TocItem[] = [
   { id: "staf", label: "Panduan Staf", desc: "Mengajukan nomor, menunggu persetujuan, mengunggah bukti." },
   { id: "admin-unit", label: "Panduan Admin Unit", desc: "Memberi nomor, menyetujui draf, sisipan, surat masuk.", subs: ADMIN_SUBS },
   { id: "super-admin", label: "Panduan Super Admin", desc: "Akun, unit, jenis surat, penerapan aturan 2027.", subs: SUPER_SUBS },
+  {
+    id: "pengiriman",
+    label: "Mengirim surat dan konfirmasi diterima",
+    desc: "Penerima di UNIGA menekan Sudah diterima; pengiriman ke luar dicatat.",
+  },
   { id: "status", label: "Arti status surat", desc: "Menunggu Persetujuan, Menunggu Bukti, Terbit, dan lainnya." },
   { id: "masalah", label: "Masalah yang sering terjadi", desc: "Salah pilih jenis, lupa nomor, gagal unggah, tidak bisa masuk." },
   { id: "bantuan", label: "Minta bantuan", desc: "Ke mana bertanya bila masih bingung." },
@@ -133,6 +138,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
     { q: "Bedanya EKS dan INT?", id: "jenis-EKS" },
     { q: "Surat sudah ditandatangani tapi belum ada nomornya", id: "sisipan" },
     { q: "Saya salah ambil nomor", id: "batalkan" },
+    { q: "Surat sudah dikirim, bagaimana mencatatnya?", id: "pengiriman" },
     { q: "Cara mengunggah bukti surat", id: "admin-bukti" },
     { q: "Kode unit saya apa?", id: "kode-unit" },
     { q: "Contoh nomor surat", id: "contoh" },
@@ -277,7 +283,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
             ["Membatalkan nomor (VOID)", "Tidak", "Unitnya sendiri", "Semua unit"],
             ["Disposisi surat", "Menerima", "Membuat dan menerima", "Semua"],
             ["Arsip Lama: menambah surat lama", "Tidak", "Unitnya sendiri", "Semua unit"],
-            ["Melihat arsip", "Unitnya dan tembusan", "Unitnya, tembusan, disposisi", "Semua unit"],
+            ["Melihat arsip", "Unitnya dan surat untuk unitnya", "Unitnya, surat untuk unitnya, disposisi", "Semua unit"],
             ["Laporan dan ekspor CSV/XLSX", "Unitnya sendiri", "Unitnya sendiri", "Semua unit"],
             ["Akun, unit, jenis surat, aturan penomoran", "Tidak", "Tidak", "Ya"],
             ["Tiket laporan dan Audit Log", "Tidak", "Tidak", "Ya"],
@@ -510,11 +516,12 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
         <Steps
           items={[
             ["Buka Buat Nomor Surat", "Unit Anda sudah terpilih. Pilih Jenis Surat sesuai daftar di bagian 7."],
-            ["Isi Perihal dan Tujuan", "Perihal = isi singkat surat. Tujuan = penerima surat. Tembusan (CC) boleh dikosongkan."],
+            ["Isi Perihal dan Tujuan", "Perihal = isi singkat surat. Tujuan = penerima seperti tertulis di surat. Pilih juga Penerima di UNIGA dan tulis Penerima di luar UNIGA (lihat bagian 11)."],
             ["Klik Ajukan Draf ke Admin Unit", "Draf tampil di Pengarsipan dengan nomor \"Menunggu nomor\" dan status Menunggu Persetujuan."],
             ["Tunggu persetujuan", "Bila disetujui, nomor resmi muncul dan status menjadi Menunggu Bukti. Bila ditolak, draf dihapus dari daftar tanpa memakai nomor."],
             ["Tulis nomor di surat", "Salin nomor persis seperti di sistem, lalu mintakan tanda tangan."],
             ["Unggah bukti", "Di Pengarsipan, klik Unggah Bukti Surat pada surat Anda. Status menjadi Terbit."],
+            ["Kirim dan catat", "Unit di UNIGA menerima surat otomatis. Untuk penerima luar, setelah dikirim klik Pengiriman → Tandai terkirim."],
           ]}
         />
         <ul className="list-disc space-y-1 pl-5">
@@ -531,7 +538,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
           items={[
             ["Buka Buat Nomor Surat", "Unit Penerbit = unit Anda. Pilih Jenis Surat."],
             ["Periksa pratinjau nomor", "Kotak \"Nomor yang akan dihasilkan\" menunjukkan nomor berikutnya. Pastikan unit dan jenisnya benar."],
-            ["Isi Perihal, Tujuan, dan Tembusan bila ada", "Unit tembusan dapat melihat surat ini setelah Terbit."],
+            ["Isi Perihal, Tujuan, dan penerima", "Penerima di UNIGA (termasuk tembusan) menerima surat lewat aplikasi setelah Terbit. Penerima di luar UNIGA dicatat pengirimannya (bagian 11)."],
             ["Klik Alokasikan Nomor", "Nomor menjadi milik surat ini dan tidak dapat dipakai orang lain. Status: Menunggu Bukti."],
             ["Unggah bukti", "Langsung dari layar hasil, atau nanti dari Pengarsipan. Bukti wajib diunggah paling lambat 14 hari."],
           ]}
@@ -636,7 +643,54 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
         </ul>
       </Section>
 
-      {/* 11 */}
+      <Section id="pengiriman" title={SECTION_LABEL["pengiriman"]}>
+        <p>
+          Nomor dan scan saja belum membuktikan surat sampai ke penerima. Karena itu setiap surat keluar punya catatan{" "}
+          <strong>Pengiriman</strong>. Status Terbit tidak menunggu catatan ini: nomor tetap sah walaupun surat belum dikirim.
+        </p>
+        <Table
+          head={["Penerima", "Cara sampai", "Bukti di aplikasi"]}
+          rows={[
+            [
+              "Unit di UNIGA (termasuk tembusan)",
+              "Otomatis lewat aplikasi setelah Terbit, ditambah email ke admin unit penerima",
+              "Unit penerima menekan Sudah diterima; tanggal, jam, dan namanya tercatat",
+            ],
+            [
+              "Di luar UNIGA (instansi, mitra, perorangan)",
+              "Diantar, pos, email, WhatsApp, atau diambil sendiri",
+              "Pengirim menandai terkirim: cara, tanggal, dan keterangan (resi, alamat email, nama yang menerima)",
+            ],
+          ]}
+        />
+        <Steps
+          items={[
+            ["Isi penerima saat ambil nomor", "Pilih unit di Penerima di UNIGA; tulis Penerima di luar UNIGA satu per baris. Bisa ditambah nanti."],
+            ["Unggah scan surat bertanda tangan", "Status Terbit. Unit penerima di UNIGA langsung mendapat surat dan email."],
+            ["Kirim ke penerima luar, lalu catat", "Pengarsipan → tombol Pengiriman (ikon truk) → Tandai terkirim → pilih cara, tanggal, isi keterangan."],
+            ["Unit penerima mengonfirmasi", "Admin unit penerima membuka surat dari email atau Pengarsipan → Pengiriman → Sudah diterima."],
+          ]}
+        />
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Di daftar Pengarsipan, label <strong>Terkirim 1/2 · Diterima 0/3</strong> menunjukkan kemajuannya: kuning belum
+            lengkap, hijau lengkap.
+          </li>
+          <li>
+            Filter <strong>Belum terkirim / belum diterima</strong> di Pengarsipan menampilkan semua surat yang belum
+            tuntas. BAU memakainya untuk memantau seluruh unit.
+          </li>
+          <li>
+            Pengingat otomatis lewat email: pengirim diingatkan bila penerima luar belum dicatat terkirim setelah 2 hari;
+            unit penerima diingatkan bila belum menekan Sudah diterima setelah 3 hari.
+          </li>
+          <li>
+            Screenshot WhatsApp tidak wajib. Bila dikirim lewat WA, tulis di keterangan misalnya &quot;WA ke Pak X, sudah
+            centang biru&quot;. Surat penting sebaiknya juga dikirim fisik dengan tanda terima.
+          </li>
+        </ul>
+      </Section>
+
       <Section id="status" title={SECTION_LABEL["status"]}>
         <Table
           head={["Status", "Artinya", "Yang perlu dilakukan"]}
@@ -644,7 +698,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
             ["Menunggu Persetujuan", "Draf staf, belum bernomor", "Admin Unit menyetujui atau menolak"],
             ["Menunggu Bukti", "Nomor sudah diberikan, bukti belum diunggah", "Unggah bukti paling lambat 14 hari"],
             ["Melewati Batas", "Lebih dari 14 hari tanpa bukti", "Segera unggah bukti, atau batalkan bila surat tidak jadi"],
-            ["Terbit", "Bukti lengkap, surat resmi tersimpan", "Selesai; bisa didisposisikan dan dicetak"],
+            ["Terbit", "Bukti lengkap, surat resmi tersimpan", "Kirim surat dan catat pengirimannya (bagian 11)"],
             ["Dibatalkan", "Nomor tidak dipakai, alasan tersimpan", "Tidak ada; nomornya tidak dipakai ulang"],
           ]}
         />
@@ -661,7 +715,9 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
             ["Nomor yang tampil berbeda dari contoh.", "Periksa unit penerbit dan pilihan Ditandatangani oleh. Kode unit = unit yang menyiapkan; .0 Rektor, .1 Wakil Rektor I, .2 Wakil Rektor II. SK, SE, dan MOU Rektor diambil BAU di unit UNIGA."],
             ["Unggah bukti gagal.", "Periksa ukuran (maks. 25 MB) dan sinyal. Coba lagi dari Pengarsipan → Unggah Bukti Surat. Jangan menutup halaman saat proses berjalan."],
             ["Tidak bisa masuk.", "Pakai akun Google kampus untuk email @unigamalang.ac.id. Bila muncul \"belum terdaftar\", minta Super Admin membuatkan akun. Lupa kata sandi: pakai Lupa kata sandi."],
-            ["Tidak melihat surat unit lain.", "Wajar: tiap unit hanya melihat suratnya sendiri, surat yang ditembuskan kepadanya, dan surat yang didisposisikan kepadanya."],
+            ["Tidak melihat surat unit lain.", "Wajar: tiap unit hanya melihat suratnya sendiri, surat yang dikirim atau ditembuskan kepadanya, dan surat yang didisposisikan kepadanya."],
+            ["Penerima mengaku belum menerima surat.", "Buka Pengarsipan → Pengiriman pada surat itu. Unit di UNIGA: lihat apakah sudah menekan Sudah diterima. Penerima luar: lihat cara, tanggal, dan keterangan kirim yang dicatat."],
+            ["Unit saya mendapat email \"Surat untuk Unit Anda\".", "Buka tautannya, baca suratnya, lalu tekan Sudah diterima di jendela Pengiriman."],
             ["Jenis surat yang dibutuhkan tidak ada.", "Cek padanan di bagian 7. Bila memang belum ada, Admin Unit mengajukan lewat Pengajuan Jenis Surat."],
             ["Unit saya belum punya kode.", "Hubungi Super Admin; kode baru diberikan dengan nomor berikutnya di kelompok unit Anda (bagian 6)."],
             ["Halaman pertama terasa lambat.", "Wajar setelah sistem lama tidak dipakai: permintaan pertama butuh beberapa detik, berikutnya normal."],
