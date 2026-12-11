@@ -27,7 +27,7 @@ describe("planApply", () => {
   it("creates everything on an empty database", () => {
     const p = plan([], []);
     expect(p.units.filter((s) => s.action === "create")).toHaveLength(39);
-    expect(p.letterTypes.filter((s) => s.action === "create")).toHaveLength(14);
+    expect(p.letterTypes.filter((s) => s.action === "create")).toHaveLength(15);
     expect(p.untouchedUnits).toEqual([]);
     expect(p.retiredUnits).toEqual([]);
     expect(p.template).toBe(TEMPLATE_2027);

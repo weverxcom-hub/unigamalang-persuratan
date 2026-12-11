@@ -194,6 +194,31 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
     ],
   },
   {
+    code: "SPG",
+    what: "Teguran tertulis resmi kepada seseorang atau pihak yang melanggar aturan, lalai, atau tidak memenuhi kewajiban, disertai peringatan akibatnya bila tidak diperbaiki.",
+    form: "Menyebut siapa yang diperingatkan, pelanggaran atau kelalaiannya, dasar aturannya, tingkat peringatan (I, II, atau III), batas waktu perbaikan, dan akibat bila tidak diperbaiki.",
+    useFor: [
+      "Peringatan kepada pegawai (dosen atau tenaga kependidikan) yang tidak memenuhi kewajiban atau tata tertib",
+      "Peringatan kepada mahasiswa yang melanggar tata tertib atau mendekati batas masa studi",
+      "Peringatan kepada vendor atau mitra yang terlambat atau tidak memenuhi kontrak",
+      "Peringatan I, II, dan III: tingkatnya ditulis di perihal, kodenya tetap SPG",
+    ],
+    notFor: [
+      ["Menjatuhkan sanksi atau memberhentikan (skorsing, pemberhentian, pemutusan kontrak)", "SK"],
+      ["Pengingat biasa tanpa unsur teguran (jadwal, tagihan, batas pengumpulan)", "INT"],
+      ["Pernyataan atau kesanggupan dari penanda tangan sendiri", "SP"],
+    ],
+    signers: "Pejabat yang berwenang atas orang yang diperingatkan: Rektor atau Wakil Rektor II (pegawai), Dekan atau Kaprodi (mahasiswa), Kepala BAU (vendor dan pekerjaan umum).",
+    note: "Kodenya SPG, bukan SP: SP sudah dipakai untuk Surat Pernyataan, dan SPR dulu berarti Surat Perintah. Tingkat peringatan tidak dibuat kode tersendiri supaya nomor urutnya tetap satu buku.",
+    examples: [
+      ex("Peringatan II kepada dosen yang belum memenuhi laporan BKD", "Rektor", "UNIGA", 2),
+      ex("Peringatan I kepada pegawai yang tidak masuk tanpa keterangan", "Wakil Rektor II", "102", 1),
+      ex("Peringatan kepada vendor atas keterlambatan pekerjaan", "Kepala BAU", "111", 1),
+      ex("Peringatan kepada mahasiswa yang melanggar tata tertib ujian", "Dekan FISB", "FISB", 3),
+      ex("Peringatan masa studi hampir habis", "Kaprodi Teknik Mesin", "023", 2),
+    ],
+  },
+  {
     code: "EKS",
     what: "Surat dinas biasa yang ditujukan kepada pihak di luar UNIGA.",
     form: "Berbentuk surat resmi dengan Yth. penerima di luar kampus: kementerian, LLDIKTI, pemerintah daerah, perusahaan, perguruan tinggi lain, sekolah, atau orang tua mahasiswa.",
@@ -367,6 +392,7 @@ export const NAME_TO_CODE: [string, string, string][] = [
   ["Surat rekomendasi", "Ditujukan ke pemberi beasiswa, kampus lain, atau pemberi kerja", "EKS"],
   ["Surat izin penelitian / observasi / magang", "Permohonan ke instansi tempat kegiatan", "EKS"],
   ["Nota dinas, memo", "Diganti surat internal", "INT"],
+  ["Surat teguran, SP1 / SP2 / SP3 pegawai", "Surat Peringatan; tingkatnya ditulis di perihal", "SPG"],
   ["Pengumuman", "Masuk Surat Edaran", "SE"],
   ["Peraturan Rektor", "Masuk Surat Edaran (keputusan 9 Des)", "SE"],
   ["Pedoman, SOP, kalender akademik", "Ditetapkan dengan Surat Keputusan", "SK"],
@@ -386,6 +412,7 @@ export const CHOOSE_STEPS: [string, string][] = [
   ["Apakah memberi wewenang bertindak atas nama pejabat?", "SKU"],
   ["Apakah menerangkan keadaan orang atau hal lain?", "SKT"],
   ["Apakah penanda tangan sendiri menyatakan atau menyanggupi sesuatu?", "SP"],
+  ["Apakah menegur atau memperingatkan seseorang atau pihak atas pelanggaran atau kelalaian?", "SPG"],
   ["Apakah mencatat kejadian yang sudah berlangsung?", "BA"],
   ["Surat biasa: ada penerima di luar UNIGA?", "Ya: EKS. Tidak: INT"],
 ];

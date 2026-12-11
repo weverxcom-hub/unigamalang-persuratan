@@ -19,11 +19,11 @@ const render = (unitCode: string, letterTypeCode: string, sequence: number, base
   renderFormat(unitTemplate(base, layoutOf(unitCode)), { sequence, unitCode, letterTypeCode, month: 1, year: 2027 });
 
 describe("2027 catalog (9 December decisions)", () => {
-  it("has 39 units and 14 letter types with unique codes", () => {
+  it("has 39 units and 15 letter types with unique codes", () => {
     expect(UNITS_2027).toHaveLength(39);
-    expect(LETTER_TYPES_2027).toHaveLength(14);
+    expect(LETTER_TYPES_2027).toHaveLength(15);
     expect(new Set(codes(UNITS_2027)).size).toBe(39);
-    expect(new Set(codes(LETTER_TYPES_2027)).size).toBe(14);
+    expect(new Set(codes(LETTER_TYPES_2027)).size).toBe(15);
   });
 
   it("gives every unit a code the unit API accepts", () => {
