@@ -1,4 +1,4 @@
-import { renderFormat } from "@/lib/format";
+import { DEFAULT_FORMAT_TEMPLATE, renderFormat } from "@/lib/format";
 
 /**
  * Target data for the 2027 numbering rule, as agreed with BAU on
@@ -55,6 +55,15 @@ export function unitTemplate(base: string, layout: UnitKind): string {
   return base
     .replace(UNIT_TOKEN, `${layout.faculty}/UNIGA`)
     .replace(SEQUENCE_TOKEN, (seq) => `${seq}/[UNIT_CODE]`);
+}
+
+/**
+ * Template for a unit created in the Unit menu without one. Once the 2027
+ * rule is applied (policy template saved), a new unit such as unit pelaksana
+ * `211` follows it (`3/ST/211/UNIGA/I/2027`); before that, the old default.
+ */
+export function newUnitDefaultTemplate(policyTemplate: string | null | undefined): string {
+  return policyTemplate ? unitTemplate(policyTemplate, { kind: "unit" }) : DEFAULT_FORMAT_TEMPLATE;
 }
 
 const root = (code: string, name: string, aliases: string[] = []): UnitCatalogEntry => ({

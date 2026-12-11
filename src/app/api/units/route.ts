@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
 import { unitCodeSchema } from "@/lib/unit-code";
-import { DEFAULT_FORMAT_TEMPLATE } from "@/lib/format";
+import { newUnitDefaultTemplate } from "@/lib/numbering-2027/catalog";
 
 export async function GET() {
   const session = await getSession();
@@ -68,11 +68,12 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ error: "Kode unit sudah digunakan" }, { status: 409 });
   }
+  const policy = await prisma.numberingPolicy.findUnique({ where: { id: 1 } });
   const unit = await prisma.unit.create({
     data: {
       code: parsed.data.code,
       name: parsed.data.name,
-      formatTemplate: parsed.data.formatTemplate || DEFAULT_FORMAT_TEMPLATE,
+      formatTemplate: parsed.data.formatTemplate || newUnitDefaultTemplate(policy?.template),
     },
   });
   // Audit L3 (2026-08-27): PATCH and DELETE on this resource already write
