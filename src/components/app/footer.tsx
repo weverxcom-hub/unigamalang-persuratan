@@ -6,6 +6,10 @@ export function SiteFooter() {
           &copy; {new Date().getFullYear()} Sistem Manajemen Persuratan Universitas Gajayana Malang
         </span>
         <span>
+          <a href="/panduan" className="font-medium text-primary hover:underline">
+            Panduan
+          </a>
+          {" · "}
           <a href="/privasi" className="font-medium text-primary hover:underline">
             Kebijakan Privasi
           </a>

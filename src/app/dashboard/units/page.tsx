@@ -2,15 +2,17 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { newUnitDefaultTemplate } from "@/lib/numbering-2027/catalog";
 import { UnitsClient } from "./units-client";
 
 export default async function UnitsPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "SUPER_ADMIN") redirect("/dashboard");
-  const [activeRaw, inactiveRaw] = await Promise.all([
+  const [activeRaw, inactiveRaw, policy] = await Promise.all([
     prisma.unit.findMany({ where: { deletedAt: null }, orderBy: { code: "asc" } }),
     prisma.unit.findMany({ where: { deletedAt: { not: null } }, orderBy: { code: "asc" } }),
+    prisma.numberingPolicy.findUnique({ where: { id: 1 } }),
   ]);
   const toDto = (u: typeof activeRaw[number]) => ({
     id: u.id,
@@ -39,7 +41,11 @@ export default async function UnitsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <UnitsClient initialUnits={units} initialInactive={inactiveUnits} />
+          <UnitsClient
+            initialUnits={units}
+            initialInactive={inactiveUnits}
+            defaultTemplate={newUnitDefaultTemplate(policy?.template)}
+          />
         </CardContent>
       </Card>
     </div>

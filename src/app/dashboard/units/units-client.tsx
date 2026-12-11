@@ -28,11 +28,11 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 interface Props {
   initialUnits: Unit[];
   initialInactive?: Unit[];
+  /** Template a new unit gets when the field is left empty. */
+  defaultTemplate: string;
 }
 
-const DEFAULT_TEMPLATE = "[NO]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]";
-
-export function UnitsClient({ initialUnits, initialInactive = [] }: Props) {
+export function UnitsClient({ initialUnits, initialInactive = [], defaultTemplate }: Props) {
   const [units, setUnits] = useState<Unit[]>(initialUnits);
   const [inactive, setInactive] = useState<Unit[]>(initialInactive);
   const [code, setCode] = useState("");
@@ -121,11 +121,11 @@ export function UnitsClient({ initialUnits, initialInactive = [] }: Props) {
         </div>
         <div className="md:col-span-3 space-y-2">
           <Label htmlFor="format">
-            Template Nomor (opsional, default: <code className="text-xs">{DEFAULT_TEMPLATE}</code>)
+            Template Nomor (opsional, default: <code className="text-xs">{defaultTemplate}</code>)
           </Label>
           <Input
             id="format"
-            placeholder={DEFAULT_TEMPLATE}
+            placeholder={defaultTemplate}
             value={formatTemplate}
             onChange={(e) => setFormatTemplate(e.target.value)}
           />

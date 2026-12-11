@@ -112,6 +112,12 @@ export default async function LoginPage({
                 </Link>
               </p>
             )}
+            <p className="mt-2 text-center text-sm text-muted-foreground">
+              Lupa caranya?{" "}
+              <Link href="/panduan" className="font-medium text-primary hover:underline">
+                Baca Panduan Pengguna
+              </Link>
+            </p>
           </CardContent>
         </Card>
       </main>
