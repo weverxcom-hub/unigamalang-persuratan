@@ -54,3 +54,16 @@ describe("uploadProofAsset", () => {
     expect(err.message).not.toMatch(/Vercel/);
   }, 15000);
 });
+
+describe("unreadable files", () => {
+  it("explains in Indonesian when the picked file can no longer be read", async () => {
+    const f = pdf(1000);
+    Object.defineProperty(f, "arrayBuffer", {
+      value: () => Promise.reject(new DOMException("The requested file could not be read", "NotReadableError")),
+    });
+    const err = await uploadProofAsset("u", f).catch((e) => e);
+    expect(err).toBeInstanceOf(UploadError);
+    expect(err.message).toMatch(/tidak bisa dibaca oleh peramban/);
+    expect(err.message).toMatch(/Desktop atau Downloads/);
+  });
+});

@@ -17,6 +17,7 @@
  *  - Errors name the file and say what to do.
  */
 import { jsPDF } from "jspdf";
+import { unreadableMessage } from "./file-snapshot";
 
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
@@ -101,7 +102,13 @@ async function rawBytes(file: File, format: "JPEG" | "PNG", pdf: jsPDF): Promise
 }
 
 async function prepareImage(file: File, pdf: jsPDF): Promise<PreparedImage> {
-  const format = sniffImageFormat(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+  let head: Uint8Array;
+  try {
+    head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  } catch {
+    throw new Error(unreadableMessage(file.name));
+  }
+  const format = sniffImageFormat(head);
   if (format === "HEIC") {
     throw new Error(
       `Foto "${file.name}" berformat HEIC (bawaan iPhone) dan tidak bisa dibaca peramban. ` +

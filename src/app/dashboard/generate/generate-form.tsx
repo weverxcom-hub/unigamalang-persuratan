@@ -17,6 +17,7 @@ import {
 import { formatSequence, splitTemplate } from "@/lib/format";
 import { CcUnitPicker, type CcUnitOption } from "@/components/app/cc-unit-picker";
 import { parseExternalRecipients } from "@/lib/delivery";
+import { snapshotFile } from "@/lib/file-snapshot";
 import {
   SIGNER_LABEL,
   SIGNER_SUFFIX,
@@ -336,27 +337,33 @@ export function GenerateForm({
     }
   }
 
-  function handleFileChange(file: File | null) {
+  async function handleFileChange(picked: File | null) {
     setUploadError(null);
-    setProofFile(file);
+    setProofFile(null);
     if (proofPreviewUrl) URL.revokeObjectURL(proofPreviewUrl);
-    if (!file) {
+    if (!picked) {
       setProofPreviewUrl(null);
       return;
     }
-    // Pipeline upload mencoba Google Drive dulu (cap 25MB), baru fallback
-    // ke Vercel Blob (cap 5MB) jika Drive tidak terkonfigurasi. Form gating
-    // pakai cap Drive supaya kamera HP modern (foto 8-15MB) bisa diunggah.
-    // Kalau ternyata Drive tidak aktif dan file > 5MB, upload-client akan
-    // throw runtime error yang lebih spesifik.
-    if (file.size > GDRIVE_MAX_BYTES) {
+    // Drive takes up to 25MB, so modern phone photos (8-15MB) fit.
+    if (picked.size > GDRIVE_MAX_BYTES) {
       setUploadError(
         `Ukuran file melebihi ${Math.floor(GDRIVE_MAX_BYTES / 1024 / 1024)}MB. Mohon perkecil atau kompres foto.`
       );
-      setProofFile(null);
       setProofPreviewUrl(null);
       return;
     }
+    // Copy the bytes now: a file that changes or is still syncing on disk
+    // becomes unreadable later (see file-snapshot.ts).
+    let file: File;
+    try {
+      file = await snapshotFile(picked);
+    } catch (e) {
+      setUploadError(e instanceof Error ? e.message : "Berkas tidak bisa dibaca.");
+      setProofPreviewUrl(null);
+      return;
+    }
+    setProofFile(file);
     if (file.type.startsWith("image/")) {
       setProofPreviewUrl(URL.createObjectURL(file));
     } else {

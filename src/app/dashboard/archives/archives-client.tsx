@@ -60,6 +60,7 @@ import {
   GDRIVE_MAX_BYTES,
 } from "@/lib/upload-client";
 import { bundleProofFiles, isImageFile } from "@/lib/proof-bundle";
+import { snapshotFiles } from "@/lib/file-snapshot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DeliveryChip, DeliveryDialog } from "@/components/app/delivery-dialog";
 
@@ -1246,16 +1247,24 @@ function ProofUploadDialog({
     }
   }, [archive]);
 
-  function addFiles(picked: FileList | null) {
+  async function addFiles(picked: FileList | null) {
     if (!picked || picked.length === 0) return;
     setError(null);
-    const incoming = Array.from(picked);
+    const chosen = Array.from(picked);
+    if (inputRef.current) inputRef.current.value = "";
     // Reject any single file that exceeds the upload cap up front. The bundle
     // step (multi-image -> PDF) usually shrinks JPGs further, but we still
     // protect against absurd inputs.
-    const tooBig = incoming.find((f) => f.size > GDRIVE_MAX_BYTES);
+    const tooBig = chosen.find((f) => f.size > GDRIVE_MAX_BYTES);
     if (tooBig) {
       setError(`File "${tooBig.name}" terlalu besar (>25MB).`);
+      return;
+    }
+    let incoming: File[];
+    try {
+      incoming = await snapshotFiles(chosen);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Berkas tidak bisa dibaca.");
       return;
     }
     setFiles((prev) => {
@@ -1325,7 +1334,8 @@ function ProofUploadDialog({
           <DialogDescription>
             Arsip <code className="rounded bg-muted px-1 py-0.5 text-xs">{archive?.number}</code> akan berubah
             menjadi <strong>Terbit</strong> setelah bukti diunggah. Pilih beberapa foto sekaligus untuk surat
-            multi-halaman; sistem akan menggabungkannya jadi satu PDF otomatis.
+            multi-halaman; sistem akan menggabungkannya jadi satu PDF otomatis. Berkas disimpan di Google
+            Drive bersama kampus (privat) dan diberi nama sesuai nomor surat.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -1480,7 +1490,8 @@ function ProofViewDialog({
                 allow="autoplay"
               />
               <p className="text-xs text-muted-foreground">
-                Tersimpan di Google Drive.{" "}
+                Tersimpan di Google Drive bersama kampus &ldquo;Arsip Persuratan UNIGA&rdquo; (privat: hanya
+                bisa dibuka lewat aplikasi ini oleh yang berhak).{" "}
                 <a
                   href={dataUrl}
                   target="_blank"
@@ -1831,14 +1842,23 @@ function ManualArchiveDialog({
               type="file"
               accept="image/*,application/pdf"
               multiple
-              onChange={(e) => {
-                const picked = Array.from(e.target.files ?? []);
-                if (picked.length === 0) return;
+              onChange={async (e) => {
+                const input = e.target;
+                const chosen = Array.from(input.files ?? []);
+                if (chosen.length === 0) return;
                 setError(null);
-                const tooBig = picked.find((f) => f.size > GDRIVE_MAX_BYTES);
+                const tooBig = chosen.find((f) => f.size > GDRIVE_MAX_BYTES);
                 if (tooBig) {
                   setError(`File "${tooBig.name}" terlalu besar (>25MB).`);
-                  e.target.value = "";
+                  input.value = "";
+                  return;
+                }
+                let picked: File[];
+                try {
+                  picked = await snapshotFiles(chosen);
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Berkas tidak bisa dibaca.");
+                  input.value = "";
                   return;
                 }
                 setFiles((prev) => {
@@ -1857,7 +1877,7 @@ function ManualArchiveDialog({
                   }
                   return next;
                 });
-                e.target.value = "";
+                input.value = "";
               }}
               className="block w-full text-sm file:mr-2 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm"
             />
