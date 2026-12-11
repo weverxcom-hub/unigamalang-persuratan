@@ -192,7 +192,7 @@ export async function PATCH(req: Request, { params: paramsPromise }: { params: P
       // placeholders get a counter number. Proof already attached → ISSUED.
       const plan = approvalPlan(current);
       const allocated = plan.allocateNumber
-        ? await allocateNextNumber(archive.unitId, archive.letterTypeId, tx)
+        ? await allocateNextNumber(archive.unitId, archive.letterTypeId, tx, current.signer)
         : { number: current.number, sequenceNumber: current.sequenceNumber };
 
       const u = await tx.archive.update({

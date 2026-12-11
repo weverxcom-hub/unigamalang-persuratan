@@ -1,5 +1,6 @@
 import { renderFormat } from "@/lib/format";
 import { LETTER_TYPES_2027, UNITS_2027, unitTemplate } from "./catalog";
+import { signerUnitCode, type Signer } from "@/lib/signer";
 
 /**
  * Worked examples of 2027 letter numbers for leaders, bureaus, institutes
@@ -9,8 +10,10 @@ import { LETTER_TYPES_2027, UNITS_2027, unitTemplate } from "./catalog";
  */
 export interface ExampleSpec {
   group: string;
-  /** Who signs: decides the unit code. */
+  /** Who signs, in words. */
   signer: string;
+  /** Aturan titik: suffix on the unit code when a leader signs (111.0). */
+  signedBy?: Signer;
   situation: string;
   unitCode: string;
   typeCode: string;
@@ -40,11 +43,13 @@ const g = EXAMPLE_GROUPS;
 
 export const EXAMPLE_SPECS: ExampleSpec[] = [
   // Pimpinan dan Yayasan
-  { group: g[0], signer: "Rektor", situation: "Surat ke LLDIKTI atau instansi luar", unitCode: "UNIGA", typeCode: "EKS", sequence: 5, note: "Surat Rektor cukup UNIGA, tanpa kode angka." },
+  { group: g[0], signer: "Rektor", situation: "Surat ke Pemkot atau instansi luar, disiapkan BAU", unitCode: "111", signedBy: "REKTOR", typeCode: "EKS", sequence: 5, note: "Kode unit penyiap (111 = BAU), .0 = ditandatangani Rektor." },
   { group: g[0], signer: "Rektor", situation: "SK pengangkatan pejabat atau dosen", unitCode: "UNIGA", typeCode: "SK", sequence: 14, note: "SK Rektor, termasuk pedoman dan SOP yang ditetapkan." },
   { group: g[0], signer: "Rektor", situation: "Peraturan atau edaran untuk seluruh kampus", unitCode: "UNIGA", typeCode: "SE", sequence: 2, note: "Peraturan Rektor dan pengumuman masuk SE." },
-  { group: g[0], signer: "Rektor", situation: "Undangan rapat pimpinan", unitCode: "UNIGA", typeCode: "INT", sequence: 12, note: "Surat ke dalam kampus memakai INT." },
-  { group: g[0], signer: "Wakil Rektor I a.n. Rektor", situation: "Surat ke luar atas nama Rektor", unitCode: "UNIGA", typeCode: "EKS", sequence: 8, note: "a.n. Rektor tetap UNIGA, nomornya diambil BAU." },
+  { group: g[0], signer: "Rektor", situation: "Undangan rapat pimpinan, disiapkan BAU", unitCode: "111", signedBy: "REKTOR", typeCode: "INT", sequence: 12, note: "Surat internal tidak boleh UNIGA saja: wajib kode unit penyiap." },
+  { group: g[0], signer: "Rektor", situation: "Undangan narasumber seminar, disiapkan BP3M", unitCode: "122", signedBy: "REKTOR", typeCode: "EKS", sequence: 6, note: "122 = BP3M, .0 = Rektor." },
+  { group: g[0], signer: "Wakil Rektor I", situation: "Surat ke LLDIKTI soal data mahasiswa, disiapkan BAAK", unitCode: "112", signedBy: "WR1", typeCode: "EKS", sequence: 8, note: ".1 = ditandatangani Wakil Rektor I." },
+  { group: g[0], signer: "Wakil Rektor II", situation: "Surat ke bank soal gaji, disiapkan BAU", unitCode: "111", signedBy: "WR2", typeCode: "EKS", sequence: 3, note: ".2 = ditandatangani Wakil Rektor II." },
   { group: g[0], signer: "Rektor", situation: "Nota kesepahaman dengan perguruan tinggi lain", unitCode: "UNIGA", typeCode: "MOU-TD", sequence: 3, note: "TD = tridharma (pendidikan, penelitian, pengabdian)." },
   { group: g[0], signer: "Rektor", situation: "Perjanjian kelas kerja sama dengan instansi", unitCode: "UNIGA", typeCode: "PKS-KK", sequence: 1, note: "KK = kelas kerja sama (kelas karyawan, instansi)." },
   { group: g[0], signer: "Rektor", situation: "Kontrak dengan vendor atau mitra usaha", unitCode: "UNIGA", typeCode: "PKS-MT", sequence: 4, note: "MT = mitra dan vendor (pengadaan, sewa, tower)." },
@@ -92,7 +97,7 @@ export const EXAMPLE_SPECS: ExampleSpec[] = [
   { group: g[5], signer: "Kepala Perpustakaan", situation: "Surat keterangan bebas pustaka", unitCode: "205", typeCode: "SKT", sequence: 140, note: "" },
 
   // Nomor sisipan
-  { group: g[6], signer: "Rektor", situation: "SK yang terlambat dicatat, disisipkan setelah SK nomor 36", unitCode: "UNIGA", typeCode: "SK", sequence: 0, insert: "36.1", note: "Titik hanya untuk sisipan. Alasan wajib diisi." },
+  { group: g[6], signer: "Rektor", situation: "SK yang terlambat dicatat, disisipkan setelah SK nomor 36", unitCode: "UNIGA", typeCode: "SK", sequence: 0, insert: "36.1", note: "Titik pada nomor urut = sisipan (titik pada kode unit = penanda tangan). Alasan wajib diisi." },
   { group: g[6], signer: "Dekan FEB", situation: "Sisipan SK Mengajar Akuntansi setelah nomor 11", unitCode: "011", typeCode: "SK", sequence: 0, insert: "11.2", note: "" },
 ];
 
@@ -107,7 +112,7 @@ export function buildExamples(template: string, year: number, month = 1): Exampl
     const sequence = spec.insert ? INSERT_MARK : spec.sequence;
     let number = renderFormat(unitTemplate(template, unit.layout), {
       sequence,
-      unitCode: unit.code,
+      unitCode: signerUnitCode(unit.code, spec.signedBy),
       letterTypeCode: type.code,
       month,
       year,

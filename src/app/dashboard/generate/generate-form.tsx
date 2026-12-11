@@ -16,6 +16,14 @@ import {
 } from "@/lib/upload-client";
 import { formatSequence, splitTemplate } from "@/lib/format";
 import { CcUnitPicker, type CcUnitOption } from "@/components/app/cc-unit-picker";
+import {
+  SIGNER_LABEL,
+  SIGNER_SUFFIX,
+  signerOptions,
+  signerUnitCode,
+  validateSigner,
+  type Signer,
+} from "@/lib/signer";
 
 interface UnitOption {
   id: string;
@@ -69,6 +77,7 @@ export function GenerateForm({
   const [subject, setSubject] = useState("");
   const [recipient, setRecipient] = useState("");
   const [ccUnitIds, setCcUnitIds] = useState<string[]>([]);
+  const [signer, setSigner] = useState<Signer>("UNIT");
   const [previewSeq, setPreviewSeq] = useState<number | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -135,6 +144,19 @@ export function GenerateForm({
     [visibleLetterTypes, letterTypeId]
   );
 
+  // Aturan titik: offered only for ordinary units under the 2027 layout.
+  const availableSigners = useMemo(() => signerOptions(selectedUnit), [selectedUnit]);
+  const signerError = useMemo(
+    () =>
+      selectedUnit && selectedLetterType
+        ? validateSigner(selectedUnit, selectedLetterType.code, signer)
+        : null,
+    [selectedUnit, selectedLetterType, signer]
+  );
+  useEffect(() => {
+    if (!availableSigners.includes(signer)) setSigner("UNIT");
+  }, [availableSigners, signer]);
+
   // Split the unit's template into the static prefix/suffix around [NO].
   // For surat sisipan we use the user-entered Tanggal Surat (so a March
   // backdate filed in April still renders "III/2026" in the number); for the
@@ -156,12 +178,12 @@ export function GenerateForm({
       monthYear = { month: now.getMonth() + 1, year: now.getFullYear() };
     }
     return splitTemplate(selectedUnit.formatTemplate, {
-      unitCode: selectedUnit.code,
+      unitCode: signerUnitCode(selectedUnit.code, availableSigners.includes(signer) ? signer : "UNIT"),
       letterTypeCode: selectedLetterType.code,
       month: monthYear.month,
       year: monthYear.year,
     });
-  }, [selectedUnit, selectedLetterType, isInsert, letterDate]);
+  }, [selectedUnit, selectedLetterType, isInsert, letterDate, signer, availableSigners]);
 
   useEffect(() => {
     if (allocated) return; // don't refresh preview while in proof step
@@ -217,6 +239,10 @@ export function GenerateForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (signerError) {
+      setError(signerError);
+      return;
+    }
     if (isInsert) {
       const trimmed = manualNo.trim();
       if (!trimmed) {
@@ -249,6 +275,7 @@ export function GenerateForm({
           subject,
           recipient,
           ccUnitIds,
+          signer,
           direction: "OUTGOING",
           manualNumber,
           date: isInsert ? letterDate : undefined,
@@ -536,6 +563,44 @@ export function GenerateForm({
           </SelectContent>
         </Select>
       </div>
+
+      {availableSigners.length > 1 && (
+        <fieldset className="md:col-span-2 space-y-2">
+          <legend className="text-sm font-medium">Ditandatangani oleh</legend>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {availableSigners.map((s) => (
+              <label
+                key={s}
+                className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${
+                  signer === s ? "border-primary bg-primary/5 font-medium" : "hover:bg-muted/50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="signer"
+                  value={s}
+                  checked={signer === s}
+                  onChange={() => setSigner(s)}
+                  className="h-4 w-4"
+                />
+                <span className="flex-1">{SIGNER_LABEL[s]}</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {selectedUnit ? signerUnitCode(selectedUnit.code, s) : SIGNER_SUFFIX[s]}
+                </span>
+              </label>
+            ))}
+          </div>
+          {signerError ? (
+            <p className="text-xs text-destructive">{signerError}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Kode unit tetap kode unit Anda. Angka sesudah titik menunjukkan pimpinan yang
+              menandatangani: .0 Rektor, .1 Warek I, .2 Warek II. Nomor urutnya tetap satu urutan
+              dengan surat unit Anda.
+            </p>
+          )}
+        </fieldset>
+      )}
 
       <div className="md:col-span-2 space-y-2">
         <div className="flex items-start gap-2 rounded-md border bg-amber-50 px-3 py-2 text-xs text-amber-900">

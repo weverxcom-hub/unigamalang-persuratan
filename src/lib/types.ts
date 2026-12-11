@@ -93,6 +93,8 @@ export interface Archive {
   overdueMarkedAt: string | null;
   isInsert: boolean;
   insertReason: string | null;
+  /** Aturan titik: UNIT, REKTOR (.0), WR1 (.1), WR2 (.2). */
+  signer?: "UNIT" | "REKTOR" | "WR1" | "WR2";
   /** Unit tembusan (CC). Kosong bila surat tidak ditembuskan. */
   ccUnits: { id: string; code: string; name: string }[];
 }

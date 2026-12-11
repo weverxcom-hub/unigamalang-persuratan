@@ -45,6 +45,7 @@ export function serialiseArchive(a: ArchiveWithCc): Archive {
     overdueMarkedAt: a.overdueMarkedAt ? a.overdueMarkedAt.toISOString() : null,
     isInsert: a.isInsert,
     insertReason: a.insertReason,
+    signer: a.signer,
     ccUnits: serialiseCc(a),
   };
 }

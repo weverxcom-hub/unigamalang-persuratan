@@ -28,6 +28,11 @@ export interface QuickQuestion {
 // Everyday words people type, mapped to the words the guide uses.
 const SYNONYMS: Record<string, string> = {
   telat: "sisipan terlambat",
+  ttd: "ditandatangani penanda tangan titik",
+  tandatangan: "ditandatangani penanda tangan titik",
+  rektor: "rektor ditandatangani titik uniga",
+  warek: "wakil rektor ditandatangani titik",
+  titik: "titik penanda tangan sisipan",
   terlambat: "sisipan terlambat",
   mundur: "sisipan",
   lupa: "kata sandi lupa",

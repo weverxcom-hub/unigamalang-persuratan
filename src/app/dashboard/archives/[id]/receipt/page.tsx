@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { SIGNER_LABEL } from "@/lib/signer";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/utils";
@@ -121,6 +122,12 @@ export default async function ReceiptPage({ params: paramsPromise }: { params: P
               <td className="py-1 align-top text-zinc-500">Unit</td>
               <td className="py-1">{archive.unit.name} ({archive.unit.code})</td>
             </tr>
+            {archive.signer !== "UNIT" && (
+              <tr>
+                <td className="py-1 align-top text-zinc-500">Ditandatangani</td>
+                <td className="py-1">{SIGNER_LABEL[archive.signer]}</td>
+              </tr>
+            )}
             <tr>
               <td className="py-1 align-top text-zinc-500">Jenis Surat</td>
               <td className="py-1">{archive.letterType.name} ({archive.letterType.code})</td>
