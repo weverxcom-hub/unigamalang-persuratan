@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Role } from "@/lib/types";
-import { LETTER_TYPES_2027, TEMPLATE_2027, UNITS_2027, unitTemplate } from "@/lib/numbering-2027/catalog";
+import { TEMPLATE_2027, UNITS_2027, unitTemplate } from "@/lib/numbering-2027/catalog";
 import { buildExamples, EXAMPLE_GROUPS } from "@/lib/numbering-2027/examples";
+import { buildTypeGuide, CHOOSE_STEPS, NAME_TO_CODE } from "@/lib/numbering-2027/letter-type-guide";
 
 /**
  * The full user guide, shared by the public page /panduan and the in-app
@@ -32,7 +33,7 @@ const TOC = [
   ["aturan", "4. Aturan nomor surat 2027"],
   ["contoh", "5. Contoh nomor surat"],
   ["kode-unit", "6. Daftar kode unit"],
-  ["kode-jenis", "7. Daftar kode jenis surat"],
+  ["kode-jenis", "7. Kode jenis surat: arti dan contohnya"],
   ["staf", "8. Panduan Staf"],
   ["admin-unit", "9. Panduan Admin Unit"],
   ["super-admin", "10. Panduan Super Admin"],
@@ -40,23 +41,6 @@ const TOC = [
   ["masalah", "12. Masalah yang sering terjadi"],
   ["bantuan", "13. Minta bantuan"],
 ] as const;
-
-const TYPE_USE: Record<string, string> = {
-  SK: "Keputusan pejabat: pengangkatan, panitia, SK Mengajar, pedoman dan SOP yang ditetapkan.",
-  SE: "Edaran untuk banyak pihak, termasuk Peraturan Rektor dan pengumuman.",
-  ST: "Penugasan seseorang atau tim.",
-  SKU: "Pemberian kuasa kepada orang lain.",
-  SKT: "Menerangkan suatu keadaan: aktif kuliah, bekerja, bebas pustaka.",
-  EKS: "Surat umum ke luar kampus: pengantar, permohonan, undangan eksternal.",
-  INT: "Surat umum di dalam kampus: nota, undangan dan pemberitahuan internal.",
-  SP: "Pernyataan dari pejabat atau unit.",
-  BA: "Mencatat suatu kejadian: serah terima, hasil audit, ujian.",
-  "MOU-TD": "Nota kesepahaman tridharma dengan PT lain, lembaga riset, pemda. Ditandatangani Rektor.",
-  "MOU-KK": "Nota kesepahaman kelas kerja sama (kelas karyawan, instansi). Ditandatangani Rektor.",
-  "PKS-TD": "Perjanjian pelaksanaan tridharma (MoA, IA). Oleh Rektor, WR, atau Dekan.",
-  "PKS-KK": "Perjanjian pelaksanaan kelas kerja sama.",
-  "PKS-MT": "Kontrak dengan mitra atau vendor: pengadaan, sewa, tower.",
-};
 
 const OLD_CODES: [string, string][] = [
   ["PER (Peraturan Rektor), PGM / Peng (Pengumuman), SEd, EDAR", "SE"],
@@ -73,6 +57,7 @@ const OLD_CODES: [string, string][] = [
 export function PanduanContent({ role, policy, inApp }: PanduanProps) {
   const template = policy?.template ?? TEMPLATE_2027;
   const examples = buildExamples(template, 2027, 1);
+  const typeGuide = buildTypeGuide(template, 2027, 1);
   const link = (path: string) => (inApp ? `/dashboard${path}` : "/login");
   const youAre = (r: Role) =>
     role === r ? (
@@ -303,17 +288,85 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
       </Section>
 
       {/* 7 */}
-      <Section id="kode-jenis" title="7. Daftar kode jenis surat">
+      <Section id="kode-jenis" title="7. Kode jenis surat: arti dan contohnya">
+        <p>
+          Kode jenis menunjukkan <strong>macam naskahnya</strong>, bukan siapa penerimanya atau siapa yang menyiapkan.
+          Ada 14 kode. Pilih kode sebelum mengambil nomor: nomor yang sudah keluar tidak bisa dipindah ke jenis lain,
+          hanya bisa dibatalkan.
+        </p>
         <Table
-          head={["Kode", "Jenis surat", "Dipakai untuk"]}
+          head={["Kode", "Jenis surat", "Singkatnya"]}
           mono={0}
-          rows={LETTER_TYPES_2027.map((t) => [t.code, t.name, TYPE_USE[t.code] ?? ""])}
+          rows={typeGuide.map((t) => [
+            <a key={t.code} href={`#jenis-${t.code}`} className="text-primary underline-offset-2 hover:underline">
+              {t.code}
+            </a>,
+            t.name,
+            t.what,
+          ])}
         />
-        <h3 className="font-semibold">Padanan kode lama</h3>
+
+        <SubTitle>Cara memilih kode</SubTitle>
+        <p>Jawab pertanyaan berikut dari atas. Jawaban &ldquo;ya&rdquo; yang pertama menentukan kodenya.</p>
+        <Table head={["Pertanyaan", "Bila ya, pakai"]} rows={CHOOSE_STEPS} />
+
+        {typeGuide.map((t) => (
+          <div key={t.code} id={`jenis-${t.code}`} className="scroll-mt-20 space-y-2 rounded-lg border p-4">
+            <h3 className="flex flex-wrap items-baseline gap-2 text-lg font-semibold">
+              <span className="rounded bg-primary/10 px-2 py-0.5 font-mono text-primary">{t.code}</span>
+              {t.name}
+            </h3>
+            <p>{t.what}</p>
+            <p className="text-muted-foreground">
+              <strong className="text-foreground">Bentuknya:</strong> {t.form}
+            </p>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div>
+                <p className="font-medium">Dipakai untuk</p>
+                <ul className="list-disc space-y-0.5 pl-5">
+                  {t.useFor.map((u) => (
+                    <li key={u}>{u}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="font-medium">Jangan tertukar</p>
+                <ul className="list-disc space-y-0.5 pl-5">
+                  {t.notFor.map(([s, c]) => (
+                    <li key={s}>
+                      {s} → <span className="font-mono font-semibold">{c}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <p>
+              <strong>Penanda tangan:</strong> {t.signers}
+              {t.oldCodes ? (
+                <>
+                  {" "}
+                  <strong>Kode lama:</strong> {t.oldCodes}.
+                </>
+              ) : null}
+            </p>
+            {t.note ? <Note>{t.note}</Note> : null}
+            <Table
+              head={["Contoh nomor", "Surat", "Penanda tangan"]}
+              mono={0}
+              rows={t.examples.map((e) => [e.number, e.letter, e.signer])}
+            />
+          </div>
+        ))}
+
+        <SubTitle>Nama surat yang tidak punya kode sendiri</SubTitle>
+        <p>Banyak surat disebut menurut keperluannya. Kodenya mengikuti tabel ini.</p>
+        <Table head={["Disebut", "Penjelasan", "Kode"]} nowrap={[2]} rows={NAME_TO_CODE} />
+
+        <SubTitle>Padanan kode lama</SubTitle>
         <Table head={["Kode lama", "Sekarang"]} rows={OLD_CODES} />
         <p className="text-muted-foreground">
           Tanda hubung pada kode kerja sama: TD = tridharma, KK = kelas kerja sama, MT = mitra dan vendor. MOU adalah
-          payung (ditandatangani Rektor), PKS adalah perjanjian pelaksanaannya.
+          payung (ditandatangani Rektor), PKS adalah perjanjian pelaksanaannya. Angka urut pada contoh hanya ilustrasi.
         </p>
       </Section>
 
