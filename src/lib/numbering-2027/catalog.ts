@@ -141,7 +141,9 @@ export const UNITS_2027: UnitCatalogEntry[] = [
  * deactivated (Publikasi now falls under LPPM; the second of P2K2/JPC
  * merges into P2KPK).
  */
-export const RETIRED_UNIT_CODES = ["UNIGA.PUBL", "PUBL", "UNIGA.P2K2", "P2K2", "UNIGA.JPC", "JPC"];
+// FIK, FS, FT: pre-merger faculty codes still present in production (now FTI
+// and FISB); no users or letters on them as of 11 Dec 2026.
+export const RETIRED_UNIT_CODES = ["UNIGA.PUBL", "PUBL", "UNIGA.P2K2", "P2K2", "UNIGA.JPC", "JPC", "FIK", "FS", "FT"];
 
 const type = (code: string, name: string, aliases: string[] = [], nameMustMatch?: RegExp): CatalogEntry => ({
   code,
@@ -157,7 +159,7 @@ export const LETTER_TYPES_2027: CatalogEntry[] = [
   type("SE", "Surat Edaran", ["EDAR"]),
   type("ST", "Surat Tugas"),
   type("SKU", "Surat Kuasa"),
-  type("SKT", "Surat Keterangan", ["SKET"]),
+  type("SKT", "Surat Keterangan", ["SKET", "KET"]),
   type("EKS", "Surat Umum Keluar (Eksternal)", ["SP", "SD", "UMUM"]),
   type("INT", "Surat Umum Internal", ["ND", "MEMO"]),
   type("SP", "Surat Pernyataan", ["SPN"], /pernyataan/i),

@@ -153,3 +153,24 @@ describe("planApply", () => {
     expect(step(p.letterTypes, "SK")).toMatchObject({ action: "unchanged", id: "t4" });
   });
 });
+
+describe("production data as of 11 Dec 2026", () => {
+  it("retires the pre-merger faculties and folds KET into SKT", () => {
+    const plan = planApply({
+      units: [
+        unit("u1", "UNIGA", "Rektorat Universitas Gajayana"),
+        unit("u2", "FIK", "Fakultas Ilmu Komputer"),
+        unit("u3", "FS", "Fakultas Sastra"),
+        unit("u4", "FT", "Fakultas Teknik"),
+        unit("u5", "BP3M", "BP3M Universitas Gajayana"),
+      ],
+      letterTypes: [type("t1", "KET", "Surat Keterangan")],
+      template: TEMPLATE_2027,
+    });
+    expect(plan.retiredUnits.map((r) => r.code).sort()).toEqual(["FIK", "FS", "FT"]);
+    expect(plan.untouchedUnits).toEqual([]);
+    expect(plan.units.find((s) => s.code === "122")).toMatchObject({ action: "update", fromCode: "BP3M", id: "u5" });
+    expect(plan.letterTypes.find((s) => s.code === "SKT")).toMatchObject({ action: "update", fromCode: "KET", id: "t1" });
+    expect(plan.untouchedLetterTypes).toEqual([]);
+  });
+});

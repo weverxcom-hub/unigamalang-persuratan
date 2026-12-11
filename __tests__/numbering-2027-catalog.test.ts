@@ -94,7 +94,7 @@ describe("2027 catalog (9 December decisions)", () => {
   it("maps old letter-type codes", () => {
     expect(letterTypeCodeCandidates("SE")).toEqual(["SE", "EDAR"]);
     expect(letterTypeCodeCandidates("SK")).toEqual(["SK"]);
-    expect(letterTypeCodeCandidates("SKT")).toEqual(["SKT", "SKET"]);
+    expect(letterTypeCodeCandidates("SKT")).toEqual(["SKT", "SKET", "KET"]);
     expect(letterTypeCodeCandidates("XYZ")).toEqual(["XYZ"]);
   });
 
