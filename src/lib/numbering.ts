@@ -2,6 +2,7 @@ import { prisma } from "./prisma";
 import { renderFormat } from "./format";
 import { getJakartaParts } from "./timezone";
 import type { Prisma } from "@prisma/client";
+import { signerUnitCode, unitAcceptsSigner, type Signer } from "./signer";
 
 export interface GeneratedNumber {
   number: string;
@@ -31,7 +32,10 @@ export interface GeneratedNumber {
 export async function allocateNextNumber(
   unitId: string,
   letterTypeId: string,
-  tx?: Prisma.TransactionClient
+  tx?: Prisma.TransactionClient,
+  // Printed as a suffix on the unit code (111.0); same counter. Callers
+  // validate it with validateSigner() first.
+  signer: Signer = "UNIT"
 ): Promise<GeneratedNumber> {
   const client = tx ?? prisma;
   const run = async (c: Prisma.TransactionClient) => {
@@ -42,6 +46,10 @@ export async function allocateNextNumber(
     if (!unit || unit.deletedAt) throw new Error("Unit tidak ditemukan atau telah dinonaktifkan");
     if (!letterType || letterType.deletedAt)
       throw new Error("Jenis surat tidak ditemukan atau telah dinonaktifkan");
+    // A draft saved with a signer may be approved after the unit's template
+    // changed; never print "UNIGA.BAU.0" under an old template.
+    if (signer !== "UNIT" && !unitAcceptsSigner(unit))
+      throw new Error("Pilihan penandatangan tidak berlaku untuk format nomor unit ini");
 
     // Computed in Asia/Jakarta, not server-local/UTC (audit B3): a letter
     // created between 00:00–06:59 WIB would otherwise render the previous
@@ -60,7 +68,7 @@ export async function allocateNextNumber(
     return {
       number: renderFormat(unit.formatTemplate, {
         sequence,
-        unitCode: unit.code,
+        unitCode: signerUnitCode(unit.code, signer),
         letterTypeCode: letterType.code,
         month,
         year,

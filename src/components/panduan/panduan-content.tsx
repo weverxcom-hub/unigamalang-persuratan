@@ -306,7 +306,8 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
           head={["Penanda tangan", "Bentuk", "Contoh"]}
           nowrap={[2]}
           rows={[
-            ["Rektor, termasuk a.n. Rektor", "nomor/jenis/UNIGA/bulan/tahun", examples.find((e) => e.unitCode === "UNIGA")!.number],
+            ["Rektor: SK, SE, MOU", "nomor/jenis/UNIGA/bulan/tahun", examples.find((e) => e.unitCode === "UNIGA")!.number],
+            ["Surat lain yang ditandatangani Rektor atau Wakil Rektor", "nomor/jenis/unit.tanda/UNIGA/bulan/tahun", examples.find((e) => e.signedBy === "REKTOR")!.number],
             ["Yayasan", "nomor/jenis/YAS/bulan/tahun", examples.find((e) => e.unitCode === "YAS")!.number],
             ["Wakil Rektor, biro, lembaga, unit pelaksana, fakultas", "nomor/jenis/unit/UNIGA/bulan/tahun", examples.find((e) => e.unitCode === "101")!.number],
             ["Program studi dan UPM", "nomor/prodi/jenis/fakultas/UNIGA/bulan/tahun", examples.find((e) => e.unitCode === "011" && !e.insert)!.number],
@@ -315,8 +316,14 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
         <p className="font-semibold">Aturan penulisan</p>
         <ol className="list-decimal space-y-1 pl-5">
           <li>
-            <strong>Kode unit = siapa yang menandatangani.</strong> Surat yang disiapkan WR I tetapi ditandatangani
-            Rektor memakai UNIGA. Surat a.n. Rektor juga UNIGA, dan nomornya diambil BAU.
+            <strong>Kode unit = unit yang menyiapkan surat. Angka sesudah titik = pimpinan yang menandatangani.</strong>{" "}
+            Tanpa titik: kepala unit itu sendiri. <span className="font-mono">.0</span> Rektor,{" "}
+            <span className="font-mono">.1</span> Wakil Rektor I, <span className="font-mono">.2</span> Wakil Rektor II.
+            Contoh: surat yang disiapkan BAU dan ditandatangani Rektor{" "}
+            <span className="font-mono">{examples.find((e) => e.signedBy === "REKTOR")!.number}</span>. Pilih di kolom{" "}
+            <em>Ditandatangani oleh</em> saat mengambil nomor; nomor urutnya tetap satu urutan dengan surat unit itu.
+            Pengecualian: SK, SE, dan MOU yang ditandatangani Rektor cukup UNIGA, nomornya diambil BAU di unit UNIGA.
+            Surat internal (INT) tidak boleh memakai UNIGA saja.
           </li>
           <li>
             <strong>Nomor urut tanpa nol di depan:</strong> 1, 2, 24, bukan 001 atau 024.
@@ -330,7 +337,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
             sisipan, bulan mengikuti tanggal surat yang diisi.
           </li>
           <li>
-            <strong>Pemisah hanya garis miring, tanpa spasi.</strong> Tanda titik khusus untuk nomor sisipan (36.1).
+            <strong>Pemisah hanya garis miring, tanpa spasi.</strong> Tanda titik pada nomor urut berarti sisipan (36.1); pada kode unit berarti penanda tangan (111.0).
             Tanda hubung hanya di kode kerja sama (MOU-TD, PKS-MT).
           </li>
           <li>
@@ -592,7 +599,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
           <li>Email @unigamalang.ac.id masuk dengan Google kampus. Email lain hanya untuk kebutuhan khusus.</li>
           <li><em>Edit Akun</em> untuk mengganti peran atau unit; pengguna otomatis keluar dan harus masuk ulang. <em>Reset Kata Sandi</em> bila pengguna lupa.</li>
           <li>Pegawai pindah atau berhenti: nonaktifkan akunnya, jangan dipinjamkan. Satu orang satu akun.</li>
-          <li>Surat Rektor dan a.n. Rektor dinomori oleh akun BAU di unit UNIGA. Surat atas jabatan Kepala BAU memakai akun di unit 111.</li>
+          <li>SK, SE, dan MOU Rektor dinomori oleh akun BAU di unit UNIGA. Surat lain yang disiapkan BAU, termasuk yang ditandatangani Rektor atau Wakil Rektor, memakai akun di unit 111 dengan pilihan <em>Ditandatangani oleh</em>.</li>
         </ul>
         <SubTitle id="sa-unit" crumb={SECTION_LABEL["super-admin"]}>b. Unit dan unit baru</SubTitle>
         <ul className="list-disc space-y-1 pl-5">
@@ -651,7 +658,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
           items={[
             ["Salah memilih jenis surat atau unit.", "Batalkan nomor tersebut (VOID) dengan alasan, lalu buat nomor baru yang benar. Jangan mengubah nomor di surat secara manual."],
             ["Surat sudah ditandatangani tetapi belum diambilkan nomor.", "Buat surat sisipan dengan tanggal surat sebenarnya dan alasan keterlambatan."],
-            ["Nomor yang tampil berbeda dari contoh.", "Periksa unit penerbit: kode unit mengikuti penanda tangan. Surat Rektor dan a.n. Rektor diambil oleh BAU di unit UNIGA."],
+            ["Nomor yang tampil berbeda dari contoh.", "Periksa unit penerbit dan pilihan Ditandatangani oleh. Kode unit = unit yang menyiapkan; .0 Rektor, .1 Wakil Rektor I, .2 Wakil Rektor II. SK, SE, dan MOU Rektor diambil BAU di unit UNIGA."],
             ["Unggah bukti gagal.", "Periksa ukuran (maks. 25 MB) dan sinyal. Coba lagi dari Pengarsipan → Unggah Bukti Surat. Jangan menutup halaman saat proses berjalan."],
             ["Tidak bisa masuk.", "Pakai akun Google kampus untuk email @unigamalang.ac.id. Bila muncul \"belum terdaftar\", minta Super Admin membuatkan akun. Lupa kata sandi: pakai Lupa kata sandi."],
             ["Tidak melihat surat unit lain.", "Wajar: tiap unit hanya melihat suratnya sendiri, surat yang ditembuskan kepadanya, dan surat yang didisposisikan kepadanya."],

@@ -5,16 +5,26 @@ import { DEFAULT_FORMAT_TEMPLATE, renderFormat, splitTemplate } from "@/lib/form
 
 describe("2027 worked examples", () => {
   const rows = buildExamples(TEMPLATE_2027, 2027, 1);
-  const byKey = (unit: string, type: string) => rows.find((r) => r.unitCode === unit && r.typeCode === type && !r.insert)!;
+  const byKey = (unit: string, type: string, signedBy?: string) =>
+    rows.find((r) => r.unitCode === unit && r.typeCode === type && !r.insert && r.signedBy === signedBy)!;
 
   it("renders each layout the way the 9 December rule writes it", () => {
-    expect(byKey("UNIGA", "EKS").number).toBe("5/EKS/UNIGA/I/2027");
+    expect(byKey("UNIGA", "SK").number).toBe("14/SK/UNIGA/I/2027");
     expect(byKey("YAS", "SK").number).toBe("17/SK/YAS/I/2027");
     expect(byKey("101", "ST").number).toBe("3/ST/101/UNIGA/I/2027");
     expect(byKey("111", "INT").number).toBe("7/INT/111/UNIGA/I/2027");
     expect(byKey("FEB", "ST").number).toBe("127/ST/FEB/UNIGA/I/2027");
     expect(byKey("011", "SK").number).toBe("11/011/SK/FEB/UNIGA/I/2027");
     expect(byKey("UNIGA", "MOU-TD").number).toBe("3/MOU-TD/UNIGA/I/2027");
+  });
+
+  it("puts the signer after a dot on the unit code (rapat 11 Des)", () => {
+    expect(byKey("111", "EKS", "REKTOR").number).toBe("5/EKS/111.0/UNIGA/I/2027");
+    expect(byKey("111", "INT", "REKTOR").number).toBe("12/INT/111.0/UNIGA/I/2027");
+    expect(byKey("112", "EKS", "WR1").number).toBe("8/EKS/112.1/UNIGA/I/2027");
+    expect(byKey("111", "EKS", "WR2").number).toBe("3/EKS/111.2/UNIGA/I/2027");
+    // Internal letters never carry the bare UNIGA code.
+    expect(rows.some((r) => r.typeCode === "INT" && r.unitCode === "UNIGA")).toBe(false);
   });
 
   it("writes sisipan numbers with the dot in the sequence slot", () => {
@@ -24,7 +34,7 @@ describe("2027 worked examples", () => {
 
   it("follows the month setting and covers every group", () => {
     const arabic = buildExamples(TEMPLATE_2027.replace("[ROMAN_MONTH]", "[MONTH]"), 2027, 3);
-    expect(arabic[0].number).toBe("5/EKS/UNIGA/3/2027");
+    expect(arabic[0].number).toBe("5/EKS/111.0/UNIGA/3/2027");
     expect(new Set(rows.map((r) => r.group))).toEqual(new Set(EXAMPLE_GROUPS));
     expect(new Set(rows.map((r) => r.number)).size).toBe(rows.length);
   });

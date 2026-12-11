@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { jakartaYearRange } from "@/lib/timezone";
 import { allocateNextNumber } from "@/lib/numbering";
+import { SIGNERS, validateSigner } from "@/lib/signer";
 import { draftPlaceholderNumber } from "@/lib/draft-number";
 import { audit } from "@/lib/audit";
 import { fireWebhook } from "@/lib/webhook";
@@ -183,6 +184,8 @@ const createSchema = z
     externalSender: z.string().max(200).nullable().optional(),
     unitId: z.string().min(1),
     letterTypeId: z.string().min(1),
+    // Aturan titik: who signs when it is not the head of the unit (111.0).
+    signer: z.enum(SIGNERS).default("UNIT"),
     direction: z.enum(["OUTGOING", "INCOMING"]).default("OUTGOING"),
     date: z.string().refine((v) => v === "" || !Number.isNaN(Date.parse(v)), "Format tanggal tidak valid").optional(),
     fileName: z.string().nullable().optional(),
@@ -357,6 +360,13 @@ async function postImpl(req: Request) {
     );
   }
 
+  // Signer suffix (111.0 / 111.1 / 111.2): outgoing letters only.
+  const signer = input.direction === "OUTGOING" ? input.signer : "UNIT";
+  const signerError = validateSigner(unit, letterType.code, signer);
+  if (signerError) {
+    return NextResponse.json({ error: signerError }, { status: 400 });
+  }
+
   // Tembusan (CC): hanya surat keluar, unit harus aktif.
   const ccUnitIds =
     input.direction === "OUTGOING" ? normaliseCcUnitIds(input.ccUnitIds, unit.id) : [];
@@ -452,7 +462,7 @@ async function postImpl(req: Request) {
         // burned two numbers per approved draft and one per rejected draft.
         number = draftPlaceholderNumber();
       } else {
-        const allocated = await allocateNextNumber(input.unitId, input.letterTypeId, tx);
+        const allocated = await allocateNextNumber(input.unitId, input.letterTypeId, tx, signer);
         number = allocated.number;
         sequenceNumber = allocated.sequenceNumber;
       }
@@ -471,6 +481,7 @@ async function postImpl(req: Request) {
           letterTypeId: letterType.id,
           letterTypeCode: letterType.code,
           sequenceNumber,
+          signer,
           fileName: input.fileName ?? null,
           fileUrl: input.fileUrl ?? null,
           blobPathname: input.blobPathname ?? null,
@@ -513,6 +524,7 @@ async function postImpl(req: Request) {
             letterTypeCode: created.letterTypeCode,
             isInsert: created.isInsert,
             insertReason: created.insertReason,
+            signer: created.signer,
             ccUnitIds,
           },
           ip: clientIp(req),

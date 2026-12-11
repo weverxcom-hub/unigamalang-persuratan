@@ -49,6 +49,16 @@ enum PhysicalKind {
   TIDAK_ADA
 }
 
+// Who signs an outgoing letter, when it is not the head of the unit that
+// prepared it (aturan titik, rapat BAU 11 Des 2026). Printed as a suffix on
+// the unit code: 111 (head of unit), 111.0 (Rektor), 111.1 (WR I), 111.2 (WR II).
+enum Signer {
+  UNIT
+  REKTOR
+  WR1
+  WR2
+}
+
 enum Direction {
   OUTGOING
   INCOMING
@@ -311,6 +321,9 @@ model Archive {
   letterTypeCode String
 
   sequenceNumber Int @default(0)
+  // Signer suffix on the unit code (see enum Signer). Shares the unit's
+  // counter: 1/EKS/111, 2/EKS/111.0, 3/EKS/111.2 are one sequence.
+  signer         Signer @default(UNIT)
 
   fileUrl      String? // Storage URL (Google Drive webViewLink, or legacy Vercel Blob URL)
   blobPathname String? // Vercel Blob pathname (legacy, for cleanup of old Blob assets)
