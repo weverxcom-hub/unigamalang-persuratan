@@ -1334,7 +1334,8 @@ function ProofUploadDialog({
           <DialogDescription>
             Arsip <code className="rounded bg-muted px-1 py-0.5 text-xs">{archive?.number}</code> akan berubah
             menjadi <strong>Terbit</strong> setelah bukti diunggah. Pilih beberapa foto sekaligus untuk surat
-            multi-halaman; sistem akan menggabungkannya jadi satu PDF otomatis.
+            multi-halaman; sistem akan menggabungkannya jadi satu PDF otomatis. Berkas disimpan di Google
+            Drive bersama kampus (privat) dan diberi nama sesuai nomor surat.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
@@ -1489,7 +1490,8 @@ function ProofViewDialog({
                 allow="autoplay"
               />
               <p className="text-xs text-muted-foreground">
-                Tersimpan di Google Drive.{" "}
+                Tersimpan di Google Drive bersama kampus &ldquo;Arsip Persuratan UNIGA&rdquo; (privat: hanya
+                bisa dibuka lewat aplikasi ini oleh yang berhak).{" "}
                 <a
                   href={dataUrl}
                   target="_blank"
