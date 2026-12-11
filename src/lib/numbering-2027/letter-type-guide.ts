@@ -209,7 +209,7 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
       ["Pernyataan atau kesanggupan dari penanda tangan sendiri", "SP"],
     ],
     signers: "Pejabat yang berwenang atas orang yang diperingatkan: Rektor atau Wakil Rektor II (pegawai), Dekan atau Kaprodi (mahasiswa), Kepala BAU (vendor dan pekerjaan umum).",
-    note: "Kodenya SPG, bukan SP: SP sudah dipakai untuk Surat Pernyataan, dan SPR dulu berarti Surat Perintah. Tingkat peringatan tidak dibuat kode tersendiri supaya nomor urutnya tetap satu buku.",
+    note: "Kode SPG masih usulan dan akan dipastikan dalam rapat BAU sebelum aturan berlaku. Alasannya: SP sudah dipakai untuk Surat Pernyataan, dan SPR dulu berarti Surat Perintah. Tingkat peringatan tidak dibuat kode tersendiri supaya nomor urutnya tetap satu buku.",
     examples: [
       ex("Peringatan II kepada dosen yang belum memenuhi laporan BKD", "Rektor", "UNIGA", 2),
       ex("Peringatan I kepada pegawai yang tidak masuk tanpa keterangan", "Wakil Rektor II", "102", 1),
