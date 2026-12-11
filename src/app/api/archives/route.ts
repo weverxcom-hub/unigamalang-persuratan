@@ -106,7 +106,7 @@ export async function GET(req: Request) {
     const pending: Prisma.ArchiveWhereInput = {
       status: "ISSUED",
       direction: "OUTGOING",
-      OR: [{ deliveries: { some: { sentAt: null } } }, { ccUnits: { some: { receivedAt: null } } }],
+      OR: [{ deliveries: { some: { sentAt: null } } }, { ccUnits: { some: { receivedAt: null, tracked: true } } }],
     };
     const prior = where.AND ? (Array.isArray(where.AND) ? where.AND : [where.AND]) : [];
     where.AND = [...prior, pending];

@@ -391,6 +391,9 @@ model ArchiveCc {
   receivedByName String?
   // Set once the cron has reminded the unit to confirm.
   remindedAt     DateTime?
+  // False for tembusan recorded before delivery tracking existed: they are
+  // not counted, listed as pending or reminded.
+  tracked        Boolean   @default(true)
 
   @@id([archiveId, unitId])
   @@index([unitId])

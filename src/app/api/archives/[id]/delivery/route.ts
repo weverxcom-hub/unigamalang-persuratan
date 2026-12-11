@@ -86,7 +86,7 @@ function canConfirm(session: Session, archive: LoadedArchive): boolean {
   return (
     archive.status === "ISSUED" &&
     !!session.unitId &&
-    archive.ccUnits.some((c) => c.unitId === session.unitId && !c.receivedAt)
+    archive.ccUnits.some((c) => c.unitId === session.unitId && c.tracked && !c.receivedAt)
   );
 }
 
@@ -95,7 +95,7 @@ function serialise(archive: LoadedArchive, session: Session) {
     archiveId: archive.id,
     number: archive.number,
     status: archive.status,
-    summary: summariseDelivery(archive),
+    summary: summariseDelivery({ ccUnits: archive.ccUnits.filter((c) => c.tracked), deliveries: archive.deliveries }),
     canManage: canManage(session, archive),
     canConfirm: canConfirm(session, archive),
     internal: archive.ccUnits.map((c) => ({
@@ -104,6 +104,7 @@ function serialise(archive: LoadedArchive, session: Session) {
       name: c.unit.name,
       receivedAt: c.receivedAt ? c.receivedAt.toISOString() : null,
       receivedByName: c.receivedByName,
+      tracked: c.tracked,
     })),
     external: archive.deliveries.map((d) => ({
       id: d.id,

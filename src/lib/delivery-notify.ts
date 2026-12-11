@@ -24,11 +24,11 @@ export async function notifyInternalRecipients(
 ): Promise<void> {
   const archive = await prisma.archive.findUnique({
     where: { id: archiveId },
-    include: { unit: { select: { name: true } }, ccUnits: { select: { unitId: true, receivedAt: true } } },
+    include: { unit: { select: { name: true } }, ccUnits: { select: { unitId: true, receivedAt: true, tracked: true } } },
   });
   if (!archive || archive.status !== "ISSUED" || archive.direction !== "OUTGOING") return;
   const targets = archive.ccUnits
-    .filter((c) => !c.receivedAt && (!onlyUnitIds || onlyUnitIds.includes(c.unitId)))
+    .filter((c) => c.tracked && !c.receivedAt && (!onlyUnitIds || onlyUnitIds.includes(c.unitId)))
     .map((c) => c.unitId);
   for (const admin of await unitAdmins(targets)) {
     const msg = renderLetterNoticeEmail({
@@ -124,6 +124,7 @@ export async function runDeliveryReminders(now: Date, appUrl: string) {
     where: {
       receivedAt: null,
       remindedAt: null,
+      tracked: true,
       createdAt: { lt: recipientCutoff },
       archive: {
         deletedAt: null,

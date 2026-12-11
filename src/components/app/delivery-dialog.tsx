@@ -33,7 +33,14 @@ interface DeliveryData {
   summary: DeliverySummary;
   canManage: boolean;
   canConfirm: boolean;
-  internal: { unitId: string; code: string; name: string; receivedAt: string | null; receivedByName: string | null }[];
+  internal: {
+    unitId: string;
+    code: string;
+    name: string;
+    receivedAt: string | null;
+    receivedByName: string | null;
+    tracked: boolean;
+  }[];
   external: {
     id: string;
     name: string;
@@ -221,7 +228,9 @@ export function DeliveryDialog({
                       <div className="flex-1">
                         <span className="font-mono text-xs">{i.code}</span> {i.name}
                         <p className="text-xs text-muted-foreground">
-                          {i.receivedAt
+                          {!i.tracked
+                            ? "Tembusan lama (sebelum ada konfirmasi penerimaan)"
+                            : i.receivedAt
                             ? `Diterima ${formatDate(i.receivedAt)}${i.receivedByName ? ` oleh ${i.receivedByName}` : ""}`
                             : issued
                               ? "Belum dikonfirmasi"

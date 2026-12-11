@@ -4,14 +4,14 @@ import { summariseDelivery } from "@/lib/delivery";
 
 /** Prisma archive, optionally loaded with `include: ccInclude`. */
 export type ArchiveWithCc = PrismaArchive & {
-  ccUnits?: { receivedAt?: Date | null; unit: { id: string; code: string; name: string } }[];
+  ccUnits?: { receivedAt?: Date | null; tracked?: boolean; unit: { id: string; code: string; name: string } }[];
   deliveries?: { sentAt: Date | null }[];
 };
 
 /** Pass as `include` wherever an archive is serialised so CC units are returned. */
 export const ccInclude = {
   ccUnits: {
-    select: { receivedAt: true, unit: { select: { id: true, code: true, name: true } } },
+    select: { receivedAt: true, tracked: true, unit: { select: { id: true, code: true, name: true } } },
     orderBy: { unit: { code: "asc" } },
   },
   // Only what the list's delivery summary needs.
@@ -26,7 +26,10 @@ function serialiseCc(a: ArchiveWithCc) {
 }
 
 function serialiseDelivery(a: ArchiveWithCc) {
-  return summariseDelivery({ ccUnits: (a.ccUnits ?? []).map((c) => ({ receivedAt: c.receivedAt ?? null })), deliveries: a.deliveries });
+  return summariseDelivery({
+    ccUnits: (a.ccUnits ?? []).filter((c) => c.tracked !== false).map((c) => ({ receivedAt: c.receivedAt ?? null })),
+    deliveries: a.deliveries,
+  });
 }
 
 export function serialiseArchive(a: ArchiveWithCc): Archive {
