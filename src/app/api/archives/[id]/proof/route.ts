@@ -125,6 +125,12 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
     (session.role === "ADMIN_UNIT" && session.unitId === archive.unitId) ||
     (session.role === "USER" && archive.createdById === session.userId);
   if (!canUpload) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
+  if (archive.status === "VOID") {
+    return NextResponse.json(
+      { error: "Surat ini sudah dibatalkan; bukti tidak dapat diunggah" },
+      { status: 409 }
+    );
+  }
 
   // Storage-identifier ownership check (mirrors /api/archives POST). Without
   // this, a hostile caller could attach another archive's blobPathname /

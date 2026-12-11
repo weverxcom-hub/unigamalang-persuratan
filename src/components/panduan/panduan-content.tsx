@@ -147,7 +147,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
   ];
 
   return (
-    <div id="panduan-root" className="space-y-10 text-[15px] leading-relaxed sm:text-base">
+    <div id="panduan-root" className="space-y-10 text-[15px] leading-relaxed sm:text-base [&_li_code]:[overflow-wrap:anywhere] [&_p_code]:[overflow-wrap:anywhere]">
       <PanduanToolbar inApp={inApp} />
 
       {/* Daftar isi */}

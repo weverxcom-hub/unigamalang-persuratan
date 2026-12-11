@@ -1,12 +1,11 @@
 "use client";
-import { upload } from "@vercel/blob/client";
+import { RELAY_MAX_BYTES } from "@/lib/gdrive-mime";
 
 // Vercel's serverless body limit is 4.5MB; a 3MB binary file becomes a
 // ~4MB JSON-encoded data URL once base64-wrapped, leaving very little
 // headroom. Cap the inline path at 2MB binary so JSON requests stay
 // comfortably under the limit. Larger files require Vercel Blob.
 export const INLINE_MAX_BYTES = 2 * 1024 * 1024;
-export const BLOB_MAX_BYTES = 5 * 1024 * 1024;
 // Drive can comfortably handle large attachments; we still cap to keep
 // browser memory + UX reasonable. Server-side init enforces the same limit.
 export const GDRIVE_MAX_BYTES = 25 * 1024 * 1024;
@@ -39,61 +38,47 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
-function sanitizePathSegment(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 80) || "file";
-}
-
 interface ResumablePutResponse {
   id?: string;
   name?: string;
   webViewLink?: string;
 }
 
-async function tryGdriveUpload(file: File): Promise<UploadedAsset | null> {
-  // Step 1: ask the server for a resumable upload session URL.
+type GdriveFile = { id: string; name: string; webViewLink: string };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Thrown when the browser cannot reach Drive at all (network/CORS/blocked). */
+class DriveUnreachable extends Error {}
+
+// One browser → Drive attempt: open a session, PUT the bytes, verify.
+async function directDriveAttempt(file: File, mimeType: string): Promise<GdriveFile | null> {
   const initRes = await fetch("/api/gdrive/init", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      filename: file.name,
-      mimeType: file.type || "application/octet-stream",
-      size: file.size,
-    }),
+    body: JSON.stringify({ filename: file.name, mimeType, size: file.size }),
   });
-  if (initRes.status === 501) return null; // GDRIVE_UNAVAILABLE — fall back
+  if (initRes.status === 501) return null; // Drive not configured
   if (!initRes.ok) {
     const data = await initRes.json().catch(() => ({}));
     throw new UploadError(data.error || "Gagal membuka sesi upload Drive");
   }
   const { uploadUrl } = (await initRes.json()) as { uploadUrl: string };
 
-  // Step 2: PUT bytes directly to Drive (browser ↔ Drive, no Vercel hop).
   let putRes: Response;
   try {
-    putRes = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": file.type || "application/octet-stream",
-      },
-      body: file,
-    });
+    putRes = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": mimeType }, body: file });
   } catch (e) {
-    // Network/CORS error (browser surfaces this as TypeError "Failed to
-    // fetch"). Fall through to Blob/inline so the user is not blocked.
-    // eslint-disable-next-line no-console
-    console.warn("[gdrive] PUT to resumable session failed, falling back", e);
-    return null;
+    // Browsers report network, CORS and blocked requests as TypeError.
+    throw new DriveUnreachable(e instanceof Error ? e.message : String(e));
   }
   if (!putRes.ok) {
+    if (putRes.status >= 500) throw new DriveUnreachable(`HTTP ${putRes.status}`);
     throw new UploadError(`Gagal mengunggah ke Drive (HTTP ${putRes.status})`);
   }
   const meta = (await putRes.json().catch(() => ({}))) as ResumablePutResponse;
-  if (!meta.id) {
-    throw new UploadError("Drive tidak mengembalikan ID file");
-  }
+  if (!meta.id) throw new UploadError("Drive tidak mengembalikan ID file");
 
-  // Step 3: ask the server to verify the file and return its metadata. The
-  // file stays private; it is viewed through the app's own proof route.
   const finRes = await fetch("/api/gdrive/finalise", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -103,30 +88,68 @@ async function tryGdriveUpload(file: File): Promise<UploadedAsset | null> {
     const data = await finRes.json().catch(() => ({}));
     throw new UploadError(data.error || "Gagal menyelesaikan upload Drive");
   }
-  const { file: finalFile } = (await finRes.json()) as {
-    file: { id: string; name: string; webViewLink: string };
-  };
-  return {
-    kind: "gdrive",
-    fileName: file.name,
-    url: finalFile.webViewLink,
-    fileId: finalFile.id,
-  };
+  return ((await finRes.json()) as { file: GdriveFile }).file;
+}
+
+// Server relay for browsers that cannot reach Drive (files up to 4 MB).
+async function relayDriveUpload(file: File): Promise<GdriveFile> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  let res: Response;
+  try {
+    res = await fetch("/api/gdrive/upload", { method: "POST", body: form });
+  } catch {
+    throw new UploadError("Koneksi internet terputus saat mengunggah. Periksa jaringan lalu coba lagi.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new UploadError(data.error || "Gagal mengunggah berkas lewat server");
+  return (data as { file: GdriveFile }).file;
+}
+
+async function tryGdriveUpload(file: File): Promise<UploadedAsset | null> {
+  const mimeType = file.type || "application/octet-stream";
+  let saved: GdriveFile | null = null;
+  let unreachable: unknown = null;
+  // Direct upload with two retries: mobile and campus connections drop often.
+  for (let attempt = 0; attempt < 3 && !saved; attempt++) {
+    try {
+      saved = await directDriveAttempt(file, mimeType);
+      if (!saved) return null; // Drive not configured
+    } catch (e) {
+      if (!(e instanceof DriveUnreachable)) throw e;
+      unreachable = e;
+      // eslint-disable-next-line no-console
+      console.warn(`[gdrive] direct upload attempt ${attempt + 1} failed`, e);
+      if (attempt < 2) await sleep(1000 * (attempt + 1));
+    }
+  }
+  if (!saved) {
+    if (file.size > RELAY_MAX_BYTES) {
+      throw new UploadError(
+        "Perangkat ini tidak bisa terhubung ke Google Drive (mungkin terhalang jaringan, VPN, atau pemblokir iklan). " +
+          `Coba jaringan lain, atau perkecil berkas di bawah ${RELAY_MAX_BYTES / 1024 / 1024} MB agar bisa dikirim lewat server.`
+      );
+    }
+    // eslint-disable-next-line no-console
+    console.warn("[gdrive] direct upload unreachable, using server relay", unreachable);
+    saved = await relayDriveUpload(file);
+  }
+  return { kind: "gdrive", fileName: file.name, url: saved.webViewLink, fileId: saved.id };
 }
 
 /**
- * Upload a user-selected file with graceful degradation:
+ * Upload a letter proof to Google Drive:
  *
- * 1. Try Google Drive resumable upload (server gives the browser a session
- *    URL; bytes go straight to Drive, bypassing Vercel's 4.5MB body cap).
- * 2. If GDrive is not configured, fall back to direct client → Vercel Blob
- *    upload via `@vercel/blob/client` (cap: 5MB).
- * 3. If Blob is also not configured, fall back to inline base64. Files
- *    larger than INLINE_MAX_BYTES (2MB) are rejected because the JSON-
- *    encoded data URL would otherwise exceed the body limit.
+ * 1. Browser → Drive resumable upload (bytes bypass Vercel's 4.5MB body cap),
+ *    retried twice on network errors.
+ * 2. If the browser cannot reach Drive, the server uploads it instead
+ *    (files up to 4 MB).
+ * 3. Only when Drive is not configured at all (local/dev): inline base64 up
+ *    to 2MB. The old Vercel Blob fallback is gone: it surfaced English
+ *    "Vercel Blob: …" errors to users when it was not set up.
  */
 export async function uploadProofAsset(
-  userId: string,
+  _userId: string,
   file: File
 ): Promise<UploadedAsset> {
   if (!ALLOWED_MIME_PREFIXES.some((p) => file.type.startsWith(p))) {
@@ -138,7 +161,6 @@ export async function uploadProofAsset(
     );
   }
 
-  // Try Google Drive first (preferred persistent storage).
   try {
     const asset = await tryGdriveUpload(file);
     if (asset) return asset;
@@ -149,32 +171,10 @@ export async function uploadProofAsset(
     );
   }
 
-  // Fallback: Vercel Blob (existing behavior). Only reachable when GDrive is
-  // not configured. Re-enforce the smaller 5MB Blob cap.
-  if (file.size > BLOB_MAX_BYTES) {
-    throw new UploadError("Ukuran file melebihi 5MB (Vercel Blob cap).");
-  }
-  const safeName = sanitizePathSegment(file.name);
-  const pathname = `persuratan/${userId}/${Date.now()}-${safeName}`;
-  try {
-    const blob = await upload(pathname, file, {
-      access: "public",
-      handleUploadUrl: "/api/blob/upload",
-      contentType: file.type || undefined,
-    });
-    return { kind: "blob", fileName: file.name, url: blob.url, pathname: blob.pathname };
-  } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
-    const blobUnavailable = /BLOB_UNAVAILABLE|501/.test(message);
-    if (!blobUnavailable) {
-      throw new UploadError(message || "Gagal mengunggah ke Blob");
-    }
-  }
-
-  // Inline base64 fallback path.
+  // Drive not configured (local development): inline base64.
   if (file.size > INLINE_MAX_BYTES) {
     throw new UploadError(
-      "Storage belum dikonfigurasi dan ukuran file melebihi 2MB. Mohon perkecil/kompres foto."
+      "Penyimpanan berkas belum dikonfigurasi dan ukuran file melebihi 2MB. Mohon perkecil/kompres file."
     );
   }
   const fileDataUrl = await readFileAsDataUrl(file);

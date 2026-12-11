@@ -24,13 +24,14 @@ export default async function PanduanPage() {
         <BookOpen className="mt-1 h-6 w-6 shrink-0 text-primary" />
         <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Panduan Pengguna</h1>
-          <p className="text-sm text-muted-foreground">
+          {/* div, not p: Badge renders a div, and a div inside a p breaks hydration. */}
+          <div className="text-sm text-muted-foreground">
             Cara memakai Sistem Persuratan UNIGA, aturan nomor surat 2027, daftar kode, dan contoh nomor untuk
             semua peran. Peran Anda:{" "}
             <Badge variant="outline" className="ml-1 align-middle">
               {ROLE_LABEL[session.role]}
             </Badge>
-          </p>
+          </div>
           <p className="mt-1 text-xs text-muted-foreground">
             Panduan ini juga bisa dibuka tanpa masuk di <a className="text-primary hover:underline" href="/panduan">surat.unigamalang.ac.id/panduan</a>.
           </p>

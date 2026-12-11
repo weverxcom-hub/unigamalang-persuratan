@@ -123,6 +123,31 @@ export async function createResumableSession(
   return { uploadUrl, filename, mimeType };
 }
 
+/**
+ * Server-side upload of a small file (used when the browser cannot reach
+ * Drive directly, e.g. a network that blocks googleapis.com). Opens a
+ * resumable session without an Origin, PUTs the bytes, then verifies the
+ * file like a browser upload.
+ */
+export async function uploadBytes(
+  filename: string,
+  mimeType: string,
+  bytes: ArrayBuffer
+): Promise<FinalisedFile> {
+  const sess = await createResumableSession(filename, mimeType, null);
+  const res = await fetch(sess.uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": mimeType },
+    body: bytes,
+  });
+  if (!res.ok) {
+    throw new Error(`Drive menolak unggahan (HTTP ${res.status})`);
+  }
+  const meta = (await res.json().catch(() => ({}))) as { id?: string };
+  if (!meta.id) throw new Error("Drive tidak mengembalikan ID file");
+  return finaliseUpload(meta.id);
+}
+
 export interface FinalisedFile {
   id: string;
   name: string;

@@ -540,7 +540,7 @@ export function GenerateForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-5 md:grid-cols-2">
+    <form onSubmit={onSubmit} className="grid gap-5 md:grid-cols-2 [&>*]:min-w-0">
       <div className="space-y-2">
         <Label htmlFor="unit">Unit Penerbit</Label>
         <Select value={unitId} onValueChange={setUnitId}>
