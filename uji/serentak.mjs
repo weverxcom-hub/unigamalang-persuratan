@@ -1,0 +1,13 @@
+const BASE = process.env.PERSURATAN_DEMO_URL.replace(/\/$/, ""), PW = process.env.PERSURATAN_DEMO_PASSWORD;
+if (!BASE.includes("persuratan-demo")) process.exit(2);
+const login = async (e) => { const r = await fetch(BASE + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json", origin: BASE }, body: JSON.stringify({ email: e, password: PW }) }); return r.headers.getSetCookie().map(c => c.split(";")[0]).find(c => c.startsWith("unigamalang_session=")); };
+const ck = await login("admin.bau@unigamalang.ac.id");
+const get = async (p) => (await fetch(BASE + p, { headers: { cookie: ck } })).json();
+const U = Object.fromEntries((await get("/api/units")).units.map(u => [u.code, u]));
+const lt = await get("/api/letter-types"); const T = {}; for (const t of (lt.letterTypes ?? lt)) if (!T[t.code] || !t.unitId) T[t.code] = t;
+const N = 50; const t0 = performance.now();
+const rs = await Promise.all(Array.from({ length: N }, () => fetch(BASE + "/api/archives", { method: "POST", headers: { cookie: ck, origin: BASE, "content-type": "application/json" }, body: JSON.stringify({ unitId: U["111"].id, letterTypeId: T.ST.id, subject: "Contoh demo: UJI BEBAN serentak", recipient: "uji", direction: "OUTGOING" }) }).then(async r => ({ s: r.status, j: await r.json().catch(() => null) }))));
+const ms = Math.round(performance.now() - t0);
+const ok = rs.filter(r => r.s === 201).map(r => r.j.archive.sequenceNumber).sort((a, b) => a - b);
+const st = {}; for (const r of rs) st[r.s] = (st[r.s] || 0) + 1;
+console.log(`50 serentak (BAU, ST): ${ms} ms total, status ${JSON.stringify(st)}, urut ${ok[0]}..${ok.at(-1)}, kembar ${ok.length - new Set(ok).size}, berurutan ${ok.at(-1) - ok[0] + 1 === ok.length}`);
