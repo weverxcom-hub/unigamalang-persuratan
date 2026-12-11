@@ -161,6 +161,9 @@ export const LETTER_TYPES_2027: CatalogEntry[] = [
   type("EKS", "Surat Umum Keluar (Eksternal)", ["SP", "SD", "UMUM"]),
   type("INT", "Surat Umum Internal", ["ND", "MEMO"]),
   type("SP", "Surat Pernyataan", ["SPN"], /pernyataan/i),
+  // Added 11 Dec 2026 at BAU's request. Not "SP" (Pernyataan) and not "SPR"
+  // (retired: it meant Surat Perintah in the first-generation codes).
+  type("SPG", "Surat Peringatan"),
   type("BA", "Berita Acara"),
   type("MOU-TD", "Nota Kesepahaman Tridharma", ["MOU"]),
   type("MOU-KK", "Nota Kesepahaman Kelas Kerja Sama"),

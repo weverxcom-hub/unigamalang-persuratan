@@ -65,7 +65,7 @@ describe("executePlan", () => {
     expect(summary).toEqual({
       unitsCreated: 36,
       unitsUpdated: 3,
-      letterTypesCreated: 11,
+      letterTypesCreated: 12,
       letterTypesUpdated: 2,
       unitsRetired: 0,
       letterTypesRetired: 1,
