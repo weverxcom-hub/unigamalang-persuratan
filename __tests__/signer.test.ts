@@ -59,14 +59,14 @@ describe("aturan titik penandatangan", () => {
     expect(validateSigner(unit2027("101"), "ST", "REKTOR")).toBeNull();
   });
 
-  it("sends SK, SE and MOU signed by the Rektor to the UNIGA code", () => {
+  it("sends SK, SE, MOU and PKS signed by the Rektor to the UNIGA code", () => {
     const bau = unit2027("111");
-    for (const code of ["SK", "SE", "MOU-TD", "MOU-KK"]) {
+    for (const code of ["SK", "SE", "MOU-TD", "MOU-KK", "PKS-TD", "PKS-KK", "PKS-MT"]) {
       expect(validateSigner(bau, code, "REKTOR")).toMatch(/unit UNIGA/);
     }
-    // Signed by a Warek, an SK from BAU is fine; PKS is not decided yet.
+    // Signed by a Warek (also "a.n. Rektor"), the Warek's suffix is used.
     expect(validateSigner(bau, "SK", "WR2")).toBeNull();
-    expect(validateSigner(bau, "PKS-MT", "REKTOR")).toBeNull();
+    expect(validateSigner(bau, "PKS-MT", "WR2")).toBeNull();
     expect(validateSigner(bau, "EKS", "REKTOR")).toBeNull();
     expect(validateSigner(bau, "SKT", "UNIT")).toBeNull();
   });

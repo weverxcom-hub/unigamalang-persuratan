@@ -37,10 +37,11 @@ const OWN_OFFICE: Partial<Record<Signer, string>> = { WR1: "101", WR2: "102" };
 
 /**
  * Letter types the Rektor signs only under the Rektor's own code
- * (`1/SK/UNIGA/I/2027`), never as `111.0`. PKS is not decided yet (rapat
- * 11 Des): add `PKS` here if BAU puts it with SK, SE and MOU.
+ * (`1/SK/UNIGA/I/2027`), never as `111.0`. PKS joined SK, SE and MOU on
+ * 12 Des 2026 (keputusan Hari): an agreement binds the university, so the
+ * Rektor's PKS carries the Rektor's own number, like its MOU.
  */
-const REKTOR_ROOT_ONLY = /^(SK|SE|MOU)(-|$)/i;
+const REKTOR_ROOT_ONLY = /^(SK|SE|MOU|PKS)(-|$)/i;
 
 export function isRektorRootOnlyType(letterTypeCode: string): boolean {
   return REKTOR_ROOT_ONLY.test(letterTypeCode);
@@ -90,7 +91,7 @@ export function validateSigner(
     return `Surat kantor ${SIGNER_LABEL[signer]} sendiri cukup tanpa titik: pilih "Kepala unit sendiri"`;
   }
   if (signer === "REKTOR" && isRektorRootOnlyType(letterTypeCode)) {
-    return "SK, SE, dan MOU yang ditandatangani Rektor memakai nomor Rektor (unit UNIGA), tanpa kode unit";
+    return "SK, SE, MOU, dan PKS yang ditandatangani Rektor memakai nomor Rektor (unit UNIGA), tanpa kode unit";
   }
   return null;
 }

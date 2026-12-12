@@ -10,11 +10,20 @@ Kode versi 2 (hasil diskusi BAU 9-12-2026, draf aturan `Dokumen Penomoran/Draf A
 
 | Penanda tangan | Template unit | Contoh |
 |---|---|---|
-| Rektor (SK, SE, MOU), Yayasan | `[SEQ]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]` (template di halaman) | `14/SK/UNIGA/I/2027`, `17/SK/YAS/I/2027` |
+| Rektor (SK, SE, MOU, PKS), Yayasan | `[SEQ]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]` (template di halaman) | `14/SK/UNIGA/I/2027`, `17/SK/YAS/I/2027` |
 | WR, biro, lembaga, fakultas, unit pelaksana | `[UNIT_CODE]` diikuti `/UNIGA` | `3/ST/101/UNIGA/I/2027`, `127/ST/FEB/UNIGA/I/2027` |
 | Prodi dan UPM (0xx) | kode prodi sesudah nomor, fakultas + UNIGA sesudah jenis | `11/011/SK/FEB/UNIGA/I/2027` |
 
 **Aturan titik penandatangan (rapat BAU 11-12-2026).** Kode unit = unit yang menyiapkan surat; akhiran sesudah titik = pimpinan yang menandatangani: tanpa titik kepala unit sendiri, `.0` Rektor, `.1` WR I, `.2` WR II (`5/EKS/111.0/UNIGA/I/2027` = disiapkan BAU, ttd Rektor). Dipilih di kolom *Ditandatangani oleh* saat ambil nomor, disimpan di `Archive.signer`, dicetak oleh `signerUnitCode()` (`src/lib/signer.ts`). Akhiran memakai penghitung unit yang sama (1/EKS/111, 2/EKS/111.0, 3/EKS/111.2). Hanya untuk unit berpola `[UNIT_CODE]/UNIGA` (bukan UNIGA, YAS, prodi) dan baru muncul setelah aturan 2027 diterapkan. SK, SE, MOU ttd Rektor ditolak sebagai `.0`: memakai unit UNIGA. Surat INT tidak boleh `…/INT/UNIGA/…`. Belum diputuskan: PKS ikut SK/SE/MOU? (tambahkan ke `REKTOR_ROOT_ONLY`), surat a.n. Rektor ttd Warek pakai `.0` atau `.1`/`.2`, kode panitia ad hoc (usul 3xx), jenis Memo Dinas.
+
+**Keputusan 12-12-2026 (Hari, untuk simulasi 14–31 Des; bisa ditinjau BAU sebelum 1 Jan).**
+- Peringatan/Pernyataan/Perintah: `SPG` Surat Peringatan, `SP` Surat Pernyataan, `ST` Surat Tugas (pilihan 1 Lembar Keputusan A8; tidak ada perubahan katalog).
+- PKS yang ditandatangani Rektor ikut SK, SE, MOU: nomor Rektor `…/PKS-TD/UNIGA/…` (bukan `111.0`). PKS ttd Dekan memakai kode fakultas. Kode: `REKTOR_ROOT_ONLY` di `signer.ts`.
+- *a.n. Rektor* yang ditandatangani Wakil Rektor: akhiran Warek yang benar-benar tanda tangan (`.1`/`.2`), bukan `.0`.
+- Memo Dinas = `INT` (alias `MEMO`), tidak ada jenis baru.
+- Panitia sementara (wisuda dll.) tidak diberi kode unit (3xx tidak dibuat); suratnya memakai kode unit penanggung jawab (wisuda: BAAK `112`).
+- Kontrak vendor tetap diberi nomor `PKS-MT`; nomor dari mitra dicatat di perihal/keterangan.
+- Semua keputusan ini tidak mengubah daftar unit/jenis, jadi *Terapkan* tidak perlu diulang.
 
 Template yang diketik di halaman adalah template Rektor; template unit lain diturunkan darinya (`unitTemplate()` di `catalog.ts`), jadi memilih bulan Romawi atau angka cukup sekali. Bentuk nomor bawaan Rektor: `[SEQ]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]` (bulan Romawi I–XII sebelum tahun; bulan ditambahkan 30-11-2026 atas saran rapat, diganti ke Romawi 05-12-2026 — usulan sementara, menunggu konfirmasi kampus). Bulan hanya tampilan: nomor urut tetap berjalan per tahun, tidak kembali ke 1 tiap bulan.
 

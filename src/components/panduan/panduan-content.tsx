@@ -312,7 +312,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
           head={["Penanda tangan", "Bentuk", "Contoh"]}
           nowrap={[2]}
           rows={[
-            ["Rektor: SK, SE, MOU", "nomor/jenis/UNIGA/bulan/tahun", examples.find((e) => e.unitCode === "UNIGA")!.number],
+            ["Rektor: SK, SE, MOU, PKS", "nomor/jenis/UNIGA/bulan/tahun", examples.find((e) => e.unitCode === "UNIGA")!.number],
             ["Surat lain yang ditandatangani Rektor atau Wakil Rektor", "nomor/jenis/unit.tanda/UNIGA/bulan/tahun", examples.find((e) => e.signedBy === "REKTOR")!.number],
             ["Yayasan", "nomor/jenis/YAS/bulan/tahun", examples.find((e) => e.unitCode === "YAS")!.number],
             ["Wakil Rektor, biro, lembaga, unit pelaksana, fakultas", "nomor/jenis/unit/UNIGA/bulan/tahun", examples.find((e) => e.unitCode === "101")!.number],
@@ -328,8 +328,14 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
             Contoh: surat yang disiapkan BAU dan ditandatangani Rektor{" "}
             <span className="font-mono">{examples.find((e) => e.signedBy === "REKTOR")!.number}</span>. Pilih di kolom{" "}
             <em>Ditandatangani oleh</em> saat mengambil nomor; nomor urutnya tetap satu urutan dengan surat unit itu.
-            Pengecualian: SK, SE, dan MOU yang ditandatangani Rektor cukup UNIGA, nomornya diambil BAU di unit UNIGA.
-            Surat internal (INT) tidak boleh memakai UNIGA saja.
+            Pengecualian: SK, SE, MOU, dan PKS yang ditandatangani Rektor cukup UNIGA, nomornya diambil BAU di unit UNIGA.
+            Surat internal (INT) tidak boleh memakai UNIGA saja. Surat <em>a.n. Rektor</em> yang ditandatangani
+            Wakil Rektor memakai titik Wakil Rektor itu (<span className="font-mono">.1</span> atau{" "}
+            <span className="font-mono">.2</span>): angka sesudah titik menunjukkan siapa yang benar-benar menandatangani.
+          </li>
+          <li>
+            <strong>Panitia dan memo:</strong> panitia sementara (misalnya panitia wisuda) tidak punya kode unit sendiri;
+            suratnya memakai kode unit penanggung jawabnya (wisuda: BAAK, 112). Memo dinas memakai jenis INT.
           </li>
           <li>
             <strong>Nomor urut tanpa nol di depan:</strong> 1, 2, 24, bukan 001 atau 024.
@@ -527,7 +533,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
         <ul className="list-disc space-y-1 pl-5">
           <li>Staf melihat arsip unitnya sendiri. Draf yang belum disetujui masih bisa Anda hapus.</li>
           <li>Disposisi yang ditujukan kepada Anda muncul di menu <strong>Disposisi</strong>. Tandai selesai setelah ditindaklanjuti.</li>
-          <li>Staf tidak bisa membuat surat sisipan atau mencatat surat masuk. Minta Admin Unit.</li>
+          <li>Staf boleh mengajukan surat sisipan atau mencatat surat masuk sebagai draf. Draf itu baru berlaku setelah Admin Unit memeriksa dan menyetujuinya.</li>
         </ul>
       </Section>
 
@@ -606,7 +612,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
           <li>Email @unigamalang.ac.id masuk dengan Google kampus. Email lain hanya untuk kebutuhan khusus.</li>
           <li><em>Edit Akun</em> untuk mengganti peran atau unit; pengguna otomatis keluar dan harus masuk ulang. <em>Reset Kata Sandi</em> bila pengguna lupa.</li>
           <li>Pegawai pindah atau berhenti: nonaktifkan akunnya, jangan dipinjamkan. Satu orang satu akun.</li>
-          <li>SK, SE, dan MOU Rektor dinomori oleh akun BAU di unit UNIGA. Surat lain yang disiapkan BAU, termasuk yang ditandatangani Rektor atau Wakil Rektor, memakai akun di unit 111 dengan pilihan <em>Ditandatangani oleh</em>.</li>
+          <li>SK, SE, MOU, dan PKS Rektor dinomori oleh akun BAU di unit UNIGA. Surat lain yang disiapkan BAU, termasuk yang ditandatangani Rektor atau Wakil Rektor, memakai akun di unit 111 dengan pilihan <em>Ditandatangani oleh</em>.</li>
         </ul>
         <SubTitle id="sa-unit" crumb={SECTION_LABEL["super-admin"]}>b. Unit dan unit baru</SubTitle>
         <ul className="list-disc space-y-1 pl-5">
