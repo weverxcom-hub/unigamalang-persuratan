@@ -21,7 +21,7 @@ describe("letter type guide", () => {
 
   it("renders example numbers with the unit's layout", () => {
     const n = (code: string) => guide.find((t) => t.code === code)!.examples.map((e) => e.number);
-    expect(n("INT")).toContain("12/INT/UNIGA/I/2027");
+    expect(n("INT")).toContain("12/INT/111.0/UNIGA/I/2027");
     expect(n("INT")).toContain("2/INT/101/UNIGA/I/2027");
     expect(n("INT")).toContain("3/021/INT/FTI/UNIGA/I/2027");
     expect(n("EKS")).toContain("45/EKS/FEB/UNIGA/I/2027");
@@ -39,5 +39,23 @@ describe("letter type guide", () => {
   it("keeps every example number unique", () => {
     const all = guide.flatMap((t) => t.examples.map((e) => e.number));
     expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe("type guide examples follow aturan titik (11–12 Des 2026)", () => {
+  it("uses the UNIGA code only for SK, SE, MOU and PKS; other Rektor letters carry unit.0", async () => {
+    const { buildTypeGuide } = await import("@/lib/numbering-2027/letter-type-guide");
+    const { isRektorRootOnlyType } = await import("@/lib/signer");
+    for (const t of buildTypeGuide("[SEQ]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]", 2027)) {
+      for (const e of t.examples) {
+        if (e.unitCode === "UNIGA") {
+          expect(isRektorRootOnlyType(t.code), `${t.code}: ${e.letter}`).toBe(true);
+        }
+        if (e.signer === "Rektor" && !isRektorRootOnlyType(t.code)) {
+          expect(e.signedBy, `${t.code}: ${e.letter}`).toBe("REKTOR");
+          expect(e.number).toMatch(/\/\d{3}\.0\/UNIGA\//);
+        }
+      }
+    }
   });
 });

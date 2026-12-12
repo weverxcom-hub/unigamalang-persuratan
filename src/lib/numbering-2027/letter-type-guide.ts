@@ -1,4 +1,5 @@
 import { renderFormat } from "@/lib/format";
+import { signerUnitCode, type Signer } from "@/lib/signer";
 import { LETTER_TYPES_2027, UNITS_2027, unitTemplate } from "./catalog";
 
 /**
@@ -11,8 +12,11 @@ export interface TypeExampleSpec {
   /** The letter, as people would describe it. */
   letter: string;
   signer: string;
+  /** The unit that prepares the letter (aturan titik: 111 = BAU). */
   unitCode: string;
   sequence: number;
+  /** A leader above the unit's head signs: printed as 111.0 / .1 / .2. */
+  signedBy?: Signer;
 }
 
 export interface TypeGuideSpec {
@@ -35,11 +39,18 @@ export interface TypeGuide extends Omit<TypeGuideSpec, "examples"> {
   examples: (TypeExampleSpec & { unitName: string; number: string })[];
 }
 
-const ex = (letter: string, signer: string, unitCode: string, sequence: number): TypeExampleSpec => ({
+const ex = (
+  letter: string,
+  signer: string,
+  unitCode: string,
+  sequence: number,
+  signedBy?: Signer
+): TypeExampleSpec => ({
   letter,
   signer,
   unitCode,
   sequence,
+  ...(signedBy ? { signedBy } : {}),
 });
 
 export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
@@ -114,7 +125,7 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
     ],
     signers: "Pejabat yang menugaskan: Rektor, Wakil Rektor, Dekan, Kepala Lembaga, Kaprodi.",
     examples: [
-      ex("Delegasi universitas ke rapat koordinasi kementerian", "Rektor", "UNIGA", 8),
+      ex("Delegasi universitas ke rapat koordinasi kementerian, disiapkan BAU", "Rektor", "111", 8, "REKTOR"),
       ex("Dosen mengikuti pelatihan penulisan artikel", "Wakil Rektor I", "101", 3),
       ex("Dosen menjadi narasumber seminar di kampus lain", "Dekan FEB", "FEB", 127),
       ex("Tim peneliti melaksanakan penelitian hibah", "Ketua LPPM", "121", 15),
@@ -135,8 +146,8 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
     notFor: [["Menugaskan orang hadir atau mengikuti kegiatan tanpa bertindak atas nama pejabat", "ST"]],
     signers: "Pejabat pemberi kuasa (Rektor, Ketua Yayasan, Kepala Biro, Dekan) bersama penerima kuasa.",
     examples: [
-      ex("Kuasa kepada Kepala BAU mengurus perubahan izin di LLDIKTI", "Rektor", "UNIGA", 2),
-      ex("Kuasa kepada kuasa hukum dalam perkara perdata", "Rektor", "UNIGA", 3),
+      ex("Kuasa kepada Kepala BAU mengurus perubahan izin di LLDIKTI", "Rektor", "111", 2, "REKTOR"),
+      ex("Kuasa kepada kuasa hukum dalam perkara perdata", "Rektor", "111", 3, "REKTOR"),
       ex("Kuasa kepada staf mengurus akta di notaris", "Ketua Yayasan", "YAS", 1),
       ex("Kuasa kepada staf mengambil berkas di bank", "Kepala BAU", "111", 1),
       ex("Kuasa kepada staf mengambil SK di LLDIKTI", "Dekan FEB", "FEB", 2),
@@ -186,8 +197,8 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
     oldCodes: "SPn",
     note: "Mulai 2027 SP hanya untuk Surat Pernyataan. Pernyataan pribadi mahasiswa atau pegawai yang ditandatangani dirinya sendiri bukan naskah dinas dan tidak diberi nomor.",
     examples: [
-      ex("Kesanggupan dana pendamping hibah kementerian", "Rektor", "UNIGA", 4),
-      ex("Pernyataan keabsahan data akreditasi institusi", "Rektor", "UNIGA", 5),
+      ex("Kesanggupan dana pendamping hibah kementerian, disiapkan LPPM", "Rektor", "121", 4, "REKTOR"),
+      ex("Pernyataan keabsahan data akreditasi institusi, disiapkan BP3M", "Rektor", "122", 5, "REKTOR"),
       ex("SPTJM penggunaan dana hibah penelitian", "Ketua LPPM", "121", 2),
       ex("Kesediaan menjadi tuan rumah kompetisi regional", "Dekan FTI", "FTI", 1),
       ex("Pernyataan keabsahan dokumen akreditasi prodi", "Kaprodi Ilmu Komunikasi", "033", 1),
@@ -209,9 +220,9 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
       ["Pernyataan atau kesanggupan dari penanda tangan sendiri", "SP"],
     ],
     signers: "Pejabat yang berwenang atas orang yang diperingatkan: Rektor atau Wakil Rektor II (pegawai), Dekan atau Kaprodi (mahasiswa), Kepala BAU (vendor dan pekerjaan umum).",
-    note: "Kode SPG masih usulan dan akan dipastikan dalam rapat BAU sebelum aturan berlaku. Alasannya: SP sudah dipakai untuk Surat Pernyataan, dan SPR dulu berarti Surat Perintah. Tingkat peringatan tidak dibuat kode tersendiri supaya nomor urutnya tetap satu buku.",
+    note: "SP sudah dipakai untuk Surat Pernyataan dan SPR dulu berarti Surat Perintah, jadi Surat Peringatan memakai SPG (ditetapkan 12 Desember 2026). Tingkat peringatan (I, II, III) ditulis di isi surat, tidak dibuat kode tersendiri, supaya nomor urutnya tetap satu buku.",
     examples: [
-      ex("Peringatan II kepada dosen yang belum memenuhi laporan BKD", "Rektor", "UNIGA", 2),
+      ex("Peringatan II kepada dosen yang belum memenuhi laporan BKD, disiapkan BAU", "Rektor", "111", 2, "REKTOR"),
       ex("Peringatan I kepada pegawai yang tidak masuk tanpa keterangan", "Wakil Rektor II", "102", 1),
       ex("Peringatan kepada vendor atas keterlambatan pekerjaan", "Kepala BAU", "111", 1),
       ex("Peringatan kepada mahasiswa yang melanggar tata tertib ujian", "Dekan FISB", "FISB", 3),
@@ -235,8 +246,8 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
     oldCodes: "Eks, Ekt, SD, UMUM, Surat Pengantar, SP lama (Pengantar), surat /UNIGA/ tanpa kode",
     note: "Pegangan praktis: bila ada satu saja penerima dari luar UNIGA, pakai EKS.",
     examples: [
-      ex("Laporan ke LLDIKTI Wilayah VII", "Rektor", "UNIGA", 5),
-      ex("Undangan wisuda untuk Wali Kota Malang", "Rektor", "UNIGA", 9),
+      ex("Laporan ke LLDIKTI Wilayah VII, disiapkan BAAK", "Rektor", "112", 5, "REKTOR"),
+      ex("Undangan wisuda untuk Wali Kota Malang, disiapkan BAAK", "Rektor", "112", 9, "REKTOR"),
       ex("Permintaan penawaran harga ke vendor", "Kepala BAU", "111", 4),
       ex("Pelaporan data mahasiswa ke LLDIKTI", "Kepala BAAK", "112", 3),
       ex("Permohonan izin penelitian ke instansi", "Ketua LPPM", "121", 6),
@@ -263,8 +274,9 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
     ],
     signers: "Semua pejabat untuk lingkupnya.",
     oldCodes: "Int, ND, Memo, undangan internal",
+    note: "Memo dinas juga memakai INT; tidak ada kode memo tersendiri (ditetapkan 12 Desember 2026).",
     examples: [
-      ex("Undangan rapat pimpinan", "Rektor", "UNIGA", 12),
+      ex("Undangan rapat pimpinan, disiapkan BAU", "Rektor", "111", 12, "REKTOR"),
       ex("Nota kepada BAU tentang kebutuhan ruang ujian", "Wakil Rektor I", "101", 2),
       ex("Undangan rapat koordinasi tenaga kependidikan", "Kepala BAU", "111", 7),
       ex("Pemberitahuan jadwal ujian kepada fakultas", "Kepala BAAK", "112", 9),
@@ -287,7 +299,7 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
     notFor: [["Notula rapat dan laporan kegiatan", "tidak diberi nomor"]],
     signers: "Pejabat dan para pihak yang hadir.",
     examples: [
-      ex("Serah terima jabatan Ketua Program Studi", "Rektor", "UNIGA", 2),
+      ex("Serah terima jabatan Ketua Program Studi, disiapkan BAU", "Rektor", "111", 2, "REKTOR"),
       ex("Serah terima barang inventaris", "Kepala BAU", "111", 2),
       ex("Pemusnahan arsip inaktif", "Kepala BAU", "111", 3),
       ex("Hasil audit mutu internal", "Kepala BP3M", "122", 2),
@@ -374,7 +386,7 @@ export const TYPE_GUIDE_SPECS: TypeGuideSpec[] = [
     ],
     notFor: [["Kerja sama pendidikan, penelitian, atau pengabdian", "PKS-TD"]],
     signers: "Rektor, atau pejabat yang diberi kuasa.",
-    note: "Masih perlu keputusan: kontrak vendor diberi nomor PKS-MT atau cukup memakai nomor dari mitra.",
+    note: "Kontrak dengan vendor tetap diberi nomor PKS-MT dari aplikasi, walaupun mitra sudah memberi nomornya sendiri; nomor dari mitra ditulis di perihal atau keterangan (ditetapkan 12 Desember 2026).",
     examples: [
       ex("Kontrak sewa lahan menara telekomunikasi", "Rektor", "UNIGA", 1),
       ex("Kontrak layanan internet kampus", "Rektor", "UNIGA", 2),
@@ -429,7 +441,7 @@ export function buildTypeGuide(template: string, year: number, month = 1): TypeG
         if (!unit) throw new Error(`Unknown unit ${e.unitCode}`);
         const number = renderFormat(unitTemplate(template, unit.layout), {
           sequence: e.sequence,
-          unitCode: unit.code,
+          unitCode: signerUnitCode(unit.code, e.signedBy),
           letterTypeCode: type.code,
           month,
           year,

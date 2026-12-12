@@ -19,7 +19,7 @@ Hasil yang diharapkan pada setiap kasus uji diambil dari dokumen-dokumen tersebu
 |---|---|---|
 | KF-01 | Masuk dan keluar | Hanya email @unigamalang.ac.id; salah sandi ditolak dengan pesan yang sama untuk email terdaftar/tidak; halaman dasbor wajib login; keluar mengakhiri sesi. |
 | KF-02 | Penomoran surat keluar | Nomor otomatis `n/JENIS/UNIT/UNIGA/BULAN/TAHUN`; urutan per unit + jenis + tahun; pratinjau = nomor yang diberikan; permintaan serentak tetap unik dan berurutan; sisipan `n.1` dengan alasan ≥ 5 huruf tidak memajukan urutan; nomor tidak pernah dipakai ulang; batas isian: perihal ≥ 3, tujuan ≥ 2, penerima luar ≤ 30 (nama ≥ 2). |
-| KF-03 | Titik penanda tangan (rapat 11 Des) | 111.0 Rektor, 111.1 WR I, 111.2 WR II, satu penghitung dengan 111; SK/SE/MOU yang ditandatangani Rektor ditolak (harus nomor /UNIGA/); pilihan hanya untuk unit pola `[UNIT]/UNIGA` (bukan prodi); surat masuk selalu UNIT. |
+| KF-03 | Titik penanda tangan (rapat 11 Des) | 111.0 Rektor, 111.1 WR I, 111.2 WR II, satu penghitung dengan 111; SK/SE/MOU/PKS yang ditandatangani Rektor ditolak (harus nomor /UNIGA/); pilihan hanya untuk unit pola `[UNIT]/UNIGA` (bukan prodi); surat masuk selalu UNIT. |
 | KF-04 | Draf staf | Staf mengajukan draf tanpa nomor (Menunggu Persetujuan); hanya Admin unit itu/Super Admin yang menyetujui; draf yang ditolak hilang tanpa memakai nomor; staf hanya melihat surat unitnya dan surat untuk unitnya. |
 | KF-05 | Bukti surat | Hanya PDF/gambar; unggah mengubah status menjadi Terbit; hanya unit pemilik yang mengunggah dan membuka berkas. |
 | KF-06 | Pembatalan (VOID) | Alasan ≥ 5 huruf; hanya surat Menunggu Bukti/Melewati Batas; Staf tidak boleh; surat batal tidak bisa diberi bukti; nomornya tidak dipakai ulang. |
