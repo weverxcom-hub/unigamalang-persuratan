@@ -30,6 +30,10 @@ const nextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
           },
+          // Minimal CSP (audit 12-12-2026): only directives that cannot
+          // break rendering — no <base> hijacking, no plugin content. A full
+          // script-src policy still needs per-page testing (see above).
+          { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'" },
         ],
       },
       // The proof viewer frames this one same-origin route in an <iframe>.

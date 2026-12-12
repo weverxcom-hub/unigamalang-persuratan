@@ -74,7 +74,7 @@ export async function POST(req: Request) {
   const origin = req.headers.get("origin");
 
   try {
-    const sess = await createResumableSession(stamped, mimeType, origin);
+    const sess = await createResumableSession(stamped, mimeType, origin, session.userId);
     return NextResponse.json({
       uploadUrl: sess.uploadUrl,
       filename: sess.filename,

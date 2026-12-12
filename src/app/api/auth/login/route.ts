@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ALLOWED_EMAIL_DOMAIN, authenticate, isAllowedEmail, setSessionCookie, toSessionPayload } from "@/lib/auth";
 import { checkLoginRate, checkLoginRateByEmail, rateLimitResponse, recordLoginFailure } from "@/lib/rate-limit";
 import { audit } from "@/lib/audit";
+import { checkAccountLockout } from "@/lib/login-lockout";
 
 const schema = z.object({
   email: z.string().email(),
@@ -42,6 +43,10 @@ export async function POST(req: Request) {
   // attempt comes from a different IP.
   const emailRl = checkLoginRateByEmail(email);
   if (!emailRl.allowed) return rateLimitResponse(emailRl);
+  // Same per-account limit, but shared across Vercel instances (counted
+  // from LOGIN_FAILED audit rows) — see login-lockout.ts.
+  const lockout = await checkAccountLockout(email);
+  if (!lockout.allowed) return rateLimitResponse(lockout);
 
   const user = await authenticate(email, password);
   if (!user) {

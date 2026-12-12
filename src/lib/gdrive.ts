@@ -81,7 +81,8 @@ export interface ResumableSession {
 export async function createResumableSession(
   filename: string,
   mimeType: string,
-  origin?: string | null
+  origin?: string | null,
+  uploaderId?: string
 ): Promise<ResumableSession> {
   if (!gdriveAvailable()) {
     throw new Error("Google Drive tidak terkonfigurasi");
@@ -92,6 +93,9 @@ export async function createResumableSession(
     name: filename,
     parents: [folderId],
     mimeType,
+    // Who uploaded it, checked again when the file is attached to a letter
+    // (isUploadedBy) so nobody can attach a file ID they did not upload.
+    ...(uploaderId ? { appProperties: { uploaderId } } : {}),
   };
   // Drive only attaches CORS metadata to a resumable session URL when the
   // request that created it includes an `Origin` header. Without this, the
@@ -132,9 +136,10 @@ export async function createResumableSession(
 export async function uploadBytes(
   filename: string,
   mimeType: string,
-  bytes: ArrayBuffer
+  bytes: ArrayBuffer,
+  uploaderId?: string
 ): Promise<FinalisedFile> {
-  const sess = await createResumableSession(filename, mimeType, null);
+  const sess = await createResumableSession(filename, mimeType, null, uploaderId);
   const res = await fetch(sess.uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": mimeType },
@@ -405,4 +410,26 @@ export async function getFileFingerprint(fileId: string): Promise<DriveFingerpri
     sizeBytes,
     sha256: sha256.toLowerCase(),
   };
+}
+
+/**
+ * True when the Drive file was uploaded through this app by `userId` (its
+ * appProperties.uploaderId, set by createResumableSession). Attaching a file
+ * by ID must pass this check (audit 12-12-2026): otherwise a signed-in user
+ * who learned another file's ID could link it to their own letter and read
+ * it through the proof viewer. Files without the property (uploaded before
+ * this check) are refused; the user simply uploads again.
+ */
+export async function isUploadedBy(fileId: string, userId: string): Promise<boolean> {
+  if (!gdriveAvailable()) return false;
+  try {
+    const { data } = await getDrive().files.get({
+      fileId,
+      fields: "id,appProperties",
+      supportsAllDrives: true,
+    });
+    return data.appProperties?.uploaderId === userId;
+  } catch {
+    return false;
+  }
 }

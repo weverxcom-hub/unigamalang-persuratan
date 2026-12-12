@@ -51,6 +51,8 @@ import {
   CheckCircle2,
   XCircle,
   Truck,
+  Globe,
+  GlobeLock,
 } from "lucide-react";
 import type { Archive, ArchiveListItem, ArchiveStatus, Role } from "@/lib/types";
 import {
@@ -62,6 +64,7 @@ import {
 import { bundleProofFiles, isImageFile } from "@/lib/proof-bundle";
 import { snapshotFiles } from "@/lib/file-snapshot";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { isPublicSearchType } from "@/lib/public-search";
 import { DeliveryChip, DeliveryDialog } from "@/components/app/delivery-dialog";
 
 interface Props {
@@ -271,6 +274,30 @@ export function ArchivesClient({
       );
     } else {
       setDeleteError(data.error || "Gagal menyetujui arsip");
+    }
+  }
+
+  function canTogglePublic(a: ArchiveListItem): boolean {
+    return (
+      a.direction === "OUTGOING" &&
+      a.status !== "VOID" &&
+      isPublicSearchType(a.letterTypeCode) &&
+      (role === "SUPER_ADMIN" || (role === "ADMIN_UNIT" && a.unitId === sessionUnitId))
+    );
+  }
+
+  async function onTogglePublic(a: ArchiveListItem) {
+    const next = !a.isPublic;
+    const res = await fetch(`/api/archives/${a.id}/public`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isPublic: next }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      setArchives((prev) => prev.map((x) => (x.id === a.id ? { ...x, isPublic: next } : x)));
+    } else {
+      setDeleteError(data.error || "Gagal mengubah tampilan publik");
     }
   }
 
@@ -572,6 +599,12 @@ export function ArchivesClient({
                           Batalkan
                         </Button>
                       )}
+                    {canTogglePublic(a) && (
+                      <Button size="sm" variant="ghost" onClick={() => onTogglePublic(a)}>
+                        {a.isPublic ? <Globe className="h-4 w-4" /> : <GlobeLock className="h-4 w-4" />}
+                        {a.isPublic ? "Publik" : "Tidak publik"}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"
@@ -756,6 +789,17 @@ export function ArchivesClient({
                                 <Ban className="h-4 w-4 text-destructive" />
                               </Button>
                             )}
+                          {canTogglePublic(a) && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={a.isPublic ? "Tampil di pencarian SK publik (klik untuk sembunyikan)" : "Tidak tampil di pencarian SK publik (klik untuk tampilkan)"}
+                              title={a.isPublic ? "Tampil di pencarian SK publik — klik untuk sembunyikan" : "Tidak tampil di pencarian SK publik — klik untuk tampilkan"}
+                              onClick={() => onTogglePublic(a)}
+                            >
+                              {a.isPublic ? <Globe className="h-4 w-4 text-primary" /> : <GlobeLock className="h-4 w-4" />}
+                            </Button>
+                          )}
                           {(role === "SUPER_ADMIN" || a.unitId === sessionUnitId) && (
                             <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(a.id)} aria-label="Hapus arsip">
                               <Trash2 className="h-4 w-4 text-destructive" />

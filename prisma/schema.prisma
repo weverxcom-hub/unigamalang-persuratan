@@ -310,6 +310,10 @@ model Archive {
   subject        String
   recipient      String // internal recipient / tujuan (OUTGOING) or internal receiver (INCOMING)
   externalSender String? // free-text sender for INCOMING letters
+  // Shown in the public SK/SE search (/publik/sk) only when true. Opt-in per
+  // letter since 12-12-2026: an SK about a person must not surface publicly
+  // by default. Rows that existed before were set to true by the migration.
+  isPublic       Boolean       @default(false)
   direction      Direction     @default(OUTGOING)
   status         ArchiveStatus @default(PENDING_PROOF)
 

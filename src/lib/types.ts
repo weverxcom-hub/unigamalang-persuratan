@@ -95,6 +95,8 @@ export interface Archive {
   insertReason: string | null;
   /** Aturan titik: UNIT, REKTOR (.0), WR1 (.1), WR2 (.2). */
   signer?: "UNIT" | "REKTOR" | "WR1" | "WR2";
+  /** SK/SE only: listed in the public SK search (/publik/sk). */
+  isPublic?: boolean;
   /** Unit tembusan (CC). Kosong bila surat tidak ditembuskan. */
   ccUnits: { id: string; code: string; name: string; receivedAt?: string | null }[];
   /** Pengiriman: penerima luar terkirim, penerima di UNIGA diterima. */

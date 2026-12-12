@@ -8,6 +8,7 @@ import { notifyInternalRecipients } from "@/lib/delivery-notify";
 import { deleteFromBlob } from "@/lib/blob";
 import {
   deleteFile as deleteGdriveFile,
+  isUploadedBy,
   renameFile as renameGdriveFile,
 } from "@/lib/gdrive";
 import { buildArchiveFilename } from "@/lib/archive-filename";
@@ -159,6 +160,15 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
     }
   }
   if (parsed.data.gdriveFileId) {
+    if (
+      parsed.data.gdriveFileId !== archive.gdriveFileId &&
+      !(await isUploadedBy(parsed.data.gdriveFileId, session.userId))
+    ) {
+      return NextResponse.json(
+        { error: "Berkas Drive ini tidak diunggah dari akun Anda. Silakan unggah ulang." },
+        { status: 403 }
+      );
+    }
     const dup = await prisma.archive.findFirst({
       where: {
         gdriveFileId: parsed.data.gdriveFileId,

@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   const safe = file.name.replace(/[\\/:*?"<>|]/g, "_").slice(0, 180);
   const stamped = `${Date.now()}-${session.userId.slice(0, 8)}-${safe}`;
   try {
-    const saved = await uploadBytes(stamped, mimeType, await file.arrayBuffer());
+    const saved = await uploadBytes(stamped, mimeType, await file.arrayBuffer(), session.userId);
     return NextResponse.json({ file: saved });
   } catch (e) {
     // eslint-disable-next-line no-console

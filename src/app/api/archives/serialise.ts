@@ -60,6 +60,7 @@ export function serialiseArchive(a: ArchiveWithCc): Archive {
     isInsert: a.isInsert,
     insertReason: a.insertReason,
     signer: a.signer,
+    isPublic: a.isPublic,
     ccUnits: serialiseCc(a),
     delivery: serialiseDelivery(a),
   };
@@ -93,6 +94,7 @@ export function serialiseArchiveList(a: ArchiveWithCc): ArchiveListItem {
     overdueMarkedAt: a.overdueMarkedAt ? a.overdueMarkedAt.toISOString() : null,
     isInsert: a.isInsert,
     insertReason: a.insertReason,
+    isPublic: a.isPublic,
     ccUnits: serialiseCc(a),
     delivery: serialiseDelivery(a),
     hasProof,

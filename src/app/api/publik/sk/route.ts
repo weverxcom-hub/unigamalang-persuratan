@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { jakartaYearRange } from "@/lib/timezone";
 import { getClientIp, rateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import { letterTypeCodeCandidates } from "@/lib/numbering-2027/catalog";
+import { PUBLIC_SEARCH_TYPE_CODES } from "@/lib/public-search";
 import { publicLegacyWhere } from "@/lib/arsip-lama/access";
 
 // -----------------------------------------------------------------------
@@ -66,7 +66,7 @@ export async function GET(req: Request) {
   // Surat Edaran is "EDAR" before the 2027 numbering rule is applied and
   // "SE" after; accept both so the public search survives the rename.
   const eligibleLetterTypes = await prisma.letterType.findMany({
-    where: { code: { in: [...letterTypeCodeCandidates("SK"), ...letterTypeCodeCandidates("SE")] } },
+    where: { code: { in: [...PUBLIC_SEARCH_TYPE_CODES] } },
     select: { id: true },
   });
   const eligibleLetterTypeIds = eligibleLetterTypes.map((t) => t.id);
@@ -103,6 +103,8 @@ export async function GET(req: Request) {
           where: {
             deletedAt: null,
             status: "ISSUED",
+            // Opt-in only: the unit ticked "Tampilkan di pencarian SK publik".
+            isPublic: true,
             letterTypeId: { in: eligibleLetterTypeIds },
             ...(unitId ? { unitId } : {}),
             ...(yearRange ? { date: yearRange } : {}),
