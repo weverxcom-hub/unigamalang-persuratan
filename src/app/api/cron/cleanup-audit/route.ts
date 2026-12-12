@@ -37,13 +37,18 @@ export async function GET(req: Request) {
   const webhookCutoff = new Date(now);
   webhookCutoff.setDate(webhookCutoff.getDate() - 90);
 
-  const [auditResult, webhookResult] = await Promise.all([
+  // Email logs (counts only): retain 400 days
+  const emailCutoff = new Date(now);
+  emailCutoff.setDate(emailCutoff.getDate() - 400);
+
+  const [auditResult, webhookResult, emailResult] = await Promise.all([
     prisma.auditLog.deleteMany({
       where: auditCleanupWhere(auditCutoff),
     }),
     prisma.webhookDelivery.deleteMany({
       where: { createdAt: { lt: webhookCutoff } },
     }),
+    prisma.emailLog.deleteMany({ where: { createdAt: { lt: emailCutoff } } }),
   ]);
 
   console.log(
@@ -55,6 +60,7 @@ export async function GET(req: Request) {
     ok: true,
     deletedAuditLogs: auditResult.count,
     deletedWebhookDeliveries: webhookResult.count,
+    deletedEmailLogs: emailResult.count,
     cutoffs: {
       auditLog: auditCutoff.toISOString(),
       webhookDelivery: webhookCutoff.toISOString(),

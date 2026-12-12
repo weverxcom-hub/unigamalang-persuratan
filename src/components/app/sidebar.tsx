@@ -24,6 +24,7 @@ import {
   FileBarChart2,
   Archive,
   ListOrdered,
+  Activity,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -88,6 +89,7 @@ const MASTER_DATA_NAV: NavItem[] = [
 const SYSTEM_NAV: NavItem[] = [
   { href: "/dashboard/tickets", label: "Tiket Laporan", icon: Inbox },
   { href: "/dashboard/audit", label: "Audit Log", icon: History },
+  { href: "/dashboard/sistem", label: "Pemantauan Sistem", icon: Activity },
 ];
 
 // Apply notification badges from server-fetched counters to the nav items by

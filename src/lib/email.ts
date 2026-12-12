@@ -19,14 +19,42 @@ export interface SendEmailInput {
   tags?: { name: string; value: string }[];
 }
 
+// Record the attempt for the Pemantauan Sistem page. Never lets a logging
+// failure affect the email itself.
+async function logEmail(input: SendEmailInput, ok: boolean, skipped: boolean, error?: string) {
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    await prisma.emailLog.create({
+      data: {
+        kind: input.tags?.find((t) => t.name === "event")?.value ?? "lainnya",
+        recipients: Array.isArray(input.to) ? input.to.length : 1,
+        ok,
+        skipped,
+        error: error ? error.slice(0, 80) : null,
+      },
+    });
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error("[email/log] failed", e instanceof Error ? e.message : e);
+  }
+}
+
 export async function sendEmail(input: SendEmailInput): Promise<{ id: string | null; skipped: boolean }> {
+  const result = await sendEmailRaw(input);
+  await logEmail(input, result.ok, result.skipped, result.error);
+  return { id: result.id, skipped: result.skipped };
+}
+
+async function sendEmailRaw(
+  input: SendEmailInput
+): Promise<{ id: string | null; skipped: boolean; ok: boolean; error?: string }> {
   if (!resend) {
     // eslint-disable-next-line no-console
     console.info("[email/resend disabled]", {
       to: input.to,
       subject: input.subject,
     });
-    return { id: null, skipped: true };
+    return { id: null, skipped: true, ok: false };
   }
   try {
     const { data, error } = await resend.emails.send({
@@ -40,13 +68,13 @@ export async function sendEmail(input: SendEmailInput): Promise<{ id: string | n
     if (error) {
       // eslint-disable-next-line no-console
       console.error("[email/resend error]", error);
-      return { id: null, skipped: false };
+      return { id: null, skipped: false, ok: false, error: error.name || "error" };
     }
-    return { id: data?.id ?? null, skipped: false };
+    return { id: data?.id ?? null, skipped: false, ok: true };
   } catch (e) {
     // eslint-disable-next-line no-console
     console.error("[email/resend threw]", e);
-    return { id: null, skipped: false };
+    return { id: null, skipped: false, ok: false, error: e instanceof Error ? e.name : "exception" };
   }
 }
 

@@ -657,3 +657,18 @@ model NumberingPolicy {
   appliedByEmail String?
   updatedAt      DateTime @updatedAt
 }
+
+/// One row per sendEmail() call, so the Pemantauan Sistem page can compare
+/// usage with the email provider's quota (Resend Free: 100/day, 3,000/month).
+/// No addresses or content are stored. Pruned after 400 days.
+model EmailLog {
+  id         String   @id @default(cuid())
+  kind       String // value of the "event" tag, e.g. "incoming"
+  recipients Int
+  ok         Boolean
+  skipped    Boolean  @default(false) // email not configured
+  error      String? // provider error name, e.g. "daily_quota_exceeded"
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
