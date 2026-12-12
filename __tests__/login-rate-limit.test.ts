@@ -11,6 +11,11 @@ vi.mock("@/lib/auth", () => ({
   setSessionCookie: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => {}) }));
+// The DB-backed per-account lockout (login-lockout.ts) defaults to "allowed".
+const lockout = vi.hoisted(() => ({
+  check: vi.fn(async () => ({ allowed: true, remaining: 10, resetAt: Date.now() })),
+}));
+vi.mock("@/lib/login-lockout", () => ({ checkAccountLockout: lockout.check }));
 
 import { POST } from "@/app/api/auth/login/route";
 import { LOGIN_IP_FAILURE_LIMIT } from "@/lib/rate-limit";
@@ -52,5 +57,11 @@ describe("POST /api/auth/login rate limits", () => {
     }
     const blocked = await login(`ip-baru-${Math.random()}`, email, "benar");
     expect(blocked.status).toBe(429);
+  });
+
+  it("refuses a correct password while the shared account lockout is active", async () => {
+    lockout.check.mockResolvedValueOnce({ allowed: false, remaining: 0, resetAt: Date.now() + 60_000 });
+    const res = await login(`ip-${Math.random()}`, `dikunci-${Math.random()}@unigamalang.ac.id`, "benar");
+    expect(res.status).toBe(429);
   });
 });

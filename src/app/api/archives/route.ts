@@ -9,8 +9,9 @@ import { SIGNERS, validateSigner } from "@/lib/signer";
 import { draftPlaceholderNumber } from "@/lib/draft-number";
 import { audit } from "@/lib/audit";
 import { fireWebhook } from "@/lib/webhook";
+import { isPublicSearchType } from "@/lib/public-search";
 import { sendEmail, renderIncomingLetterEmail } from "@/lib/email";
-import { renameFile as renameGdriveFile } from "@/lib/gdrive";
+import { isUploadedBy, renameFile as renameGdriveFile } from "@/lib/gdrive";
 import { buildArchiveFilename } from "@/lib/archive-filename";
 import type { ArchiveListItem } from "@/lib/types";
 import { runAfter } from "@/lib/after";
@@ -233,6 +234,8 @@ const createSchema = z
     // manualNumber to record the external sender's existing number.
     isInsert: z.boolean().optional(),
     insertReason: z.string().trim().max(1000).optional().nullable(),
+    // Opt-in to the public SK/SE search (/publik/sk). Ignored for other types.
+    isPublic: z.boolean().optional(),
   })
   .superRefine((val, ctx) => {
     // INCOMING letters must carry a sender and must have a manual number.
@@ -429,6 +432,12 @@ async function postImpl(req: Request) {
     }
   }
   if (input.gdriveFileId) {
+    if (!(await isUploadedBy(input.gdriveFileId, session.userId))) {
+      return NextResponse.json(
+        { error: "Berkas Drive ini tidak diunggah dari akun Anda. Silakan unggah ulang." },
+        { status: 403 }
+      );
+    }
     const dup = await prisma.archive.findFirst({
       where: { gdriveFileId: input.gdriveFileId, deletedAt: null },
       select: { id: true },
@@ -501,6 +510,8 @@ async function postImpl(req: Request) {
           letterTypeCode: letterType.code,
           sequenceNumber,
           signer,
+          isPublic:
+            input.direction === "OUTGOING" && isPublicSearchType(letterType.code) && Boolean(input.isPublic),
           fileName: input.fileName ?? null,
           fileUrl: input.fileUrl ?? null,
           blobPathname: input.blobPathname ?? null,

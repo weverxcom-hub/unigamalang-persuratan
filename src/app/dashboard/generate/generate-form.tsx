@@ -26,6 +26,7 @@ import {
   validateSigner,
   type Signer,
 } from "@/lib/signer";
+import { isPublicSearchType } from "@/lib/public-search";
 
 interface UnitOption {
   id: string;
@@ -90,6 +91,8 @@ export function GenerateForm({
 
   // Surat Sisipan / manual override (does NOT increment the counter).
   const [isInsert, setIsInsert] = useState(false);
+  // SK/SE only: opt-in to the public SK search (audit 12-12-2026).
+  const [isPublic, setIsPublic] = useState(false);
   const [manualNo, setManualNo] = useState("");
   // Tanggal Surat — only meaningful for surat sisipan / backdate. Stored as a
   // YYYY-MM-DD string from the <input type="date"> element.
@@ -290,6 +293,7 @@ export function GenerateForm({
           date: isInsert ? letterDate : undefined,
           isInsert: isInsert || undefined,
           insertReason: isInsert ? insertReason.trim() : undefined,
+          isPublic: isPublicSearchType(selectedLetterType?.code) ? isPublic : undefined,
         }),
       });
       // The server may return non-JSON in failure modes (e.g. a Vercel timeout
@@ -421,6 +425,7 @@ export function GenerateForm({
     // override decision + justification, not silently reuse the previous
     // one. Audit-trail correctness depends on this.
     setIsInsert(false);
+    setIsPublic(false);
     setManualNo("");
     setInsertReason("");
     setLetterDate(today);
@@ -615,6 +620,26 @@ export function GenerateForm({
             </p>
           )}
         </fieldset>
+      )}
+
+      {isPublicSearchType(selectedLetterType?.code) && (
+        <div className="md:col-span-2 flex items-start gap-2 rounded-md border px-3 py-2 text-xs">
+          <input
+            id="is-public"
+            type="checkbox"
+            checked={isPublic}
+            onChange={(e) => setIsPublic(e.target.checked)}
+            className="mt-0.5 h-4 w-4 cursor-pointer"
+          />
+          <Label htmlFor="is-public" className="flex-1 cursor-pointer text-xs font-normal">
+            <span className="font-semibold">Tampilkan di pencarian SK publik</span>
+            <span className="mt-0.5 block text-muted-foreground">
+              Nomor, perihal, unit, dan tanggal surat bisa dicari siapa pun tanpa login setelah
+              surat terbit. Jangan dicentang untuk surat tentang orang tertentu (pemberhentian,
+              sanksi) atau yang bersifat rahasia. Bisa diubah nanti di Pengarsipan.
+            </span>
+          </Label>
+        </div>
       )}
 
       <div className="md:col-span-2 space-y-2">

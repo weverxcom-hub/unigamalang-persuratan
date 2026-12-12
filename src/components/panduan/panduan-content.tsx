@@ -741,6 +741,9 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
           <li>Untuk akun, kode unit, dan jenis surat: hubungi Super Admin di BAU.</li>
           <li>
             Pencarian SK publik: <a className="text-primary hover:underline" href="/publik/sk">surat.unigamalang.ac.id/publik/sk</a>.
+            SK dan Surat Edaran baru hanya tampil di sana bila dicentang <strong>Tampilkan di pencarian SK publik</strong> saat
+            membuat nomor. Admin unit dapat mengubahnya nanti lewat ikon bola dunia di Pengarsipan. Jangan tampilkan surat
+            tentang orang tertentu atau yang bersifat rahasia.
           </li>
         </ul>
         {!inApp && (
