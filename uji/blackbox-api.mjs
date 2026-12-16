@@ -5,6 +5,10 @@ import { writeFileSync } from "node:fs";
 
 const BASE = (process.env.PERSURATAN_DEMO_URL || "").replace(/\/$/, "");
 const PW = process.env.PERSURATAN_DEMO_PASSWORD;
+// Akun latihan (admin.*@, staf.*@) memakai sandi latihan bersama sejak 16-12-2026;
+// superadmin@ tetap PERSURATAN_DEMO_PASSWORD. Tanpa sandi latihan, semua akun memakai PW.
+const PW_LATIHAN = process.env.PERSURATAN_LATIHAN_PASSWORD || PW;
+const sandiUntuk = (email) => (/^superadmin(@|$)/.test(String(email)) ? PW : PW_LATIHAN);
 if (!BASE.includes("persuratan-demo") || !PW) {
   console.error("Refusing to run: PERSURATAN_DEMO_URL must be the demo site and the password must be set.");
   process.exit(2);
@@ -90,7 +94,7 @@ const seqOf = (n) => Number(String(n).split("/")[0]);
 // ───────────────────────── A. Autentikasi ─────────────────────────
 for (const [k, c] of Object.entries(u)) {
   await tc(`AUT-${k}`, M("Autentikasi", "KF-01", "Partisi ekuivalen (valid)", k, `Masuk dengan akun ${EMAIL[k]}`, `200, peran ${ROLE[k]}`), async () => {
-    const r = await c.post("/api/auth/login", { email: `${EMAIL[k]}@unigamalang.ac.id`, password: PW });
+    const r = await c.post("/api/auth/login", { email: `${EMAIL[k]}@unigamalang.ac.id`, password: sandiUntuk(EMAIL[k]) });
     const me = await c.get("/api/auth/me");
     const role = me.json?.user?.role ?? me.json?.role;
     rec(`AUT-${k}`, M("Autentikasi", "KF-01", "Partisi ekuivalen (valid)", k, `Masuk dengan akun ${EMAIL[k]}`, `200, peran ${ROLE[k]}`), r.status === 200 && role === ROLE[k], `${r.status}, peran ${role}`, r.ms);
@@ -149,6 +153,10 @@ const anon = new Client("anon");
   const r2 = await reuse.get("/api/auth/me");
   rec("AUT-11", M("Autentikasi", "KNF-01", "Uji keamanan", "superadmin", "Memakai ulang cookie lama setelah keluar", "Sebaiknya 401 (sesi dicabut)"), r2.status === 401, `${r2.status} (cookie lama ${r2.status === 200 ? "masih berlaku" : "ditolak"})`, r2.ms);
 }
+
+// Keluar (AUT-10) menaikkan sessionVersion, jadi SEMUA sesi superadmin ikut dicabut
+// (perilaku yang benar sejak PR #80). Masuk ulang sebelum memakai u.super lagi.
+await u.super.post("/api/auth/login", { email: "superadmin@unigamalang.ac.id", password: PW });
 
 // Reference data
 const unitsRes = await u.super.get("/api/units");
@@ -301,7 +309,8 @@ await tc("NUM-22", NUM("", "", ""), async () => {
   const noIns = await mk(u.bau, { manualNumber: `999/EKS/111/UNIGA/XII/2026` });
   rec("NUM-25", NUM("", "Nomor manual surat keluar tanpa tanda sisipan", "400", "Uji negatif"), noIns.status === 400, short(noIns), noIns.ms);
   const staffIns = await mk(u.staf, { unitId: U.FEB.id, isInsert: true, manualNumber: `${900 + Math.floor(Math.random() * 99000)}.1/EKS/FEB/UNIGA/XII/2026`, insertReason: "Uji staf sisipan" });
-  rec("NUM-26", NUM("", "Staf membuat surat sisipan (panduan: staf tidak boleh)", "403", "Matriks peran × aksi", "staf.feb"), staffIns.status === 403, `${short(staffIns)} ${staffIns.json?.archive?.status ?? ""}`, staffIns.ms);
+  // Keputusan 12-12-2026: staf boleh mengajukan sisipan sebagai DRAF (berlaku setelah disetujui Admin Unit).
+  rec("NUM-26", NUM("", "Staf mengajukan surat sisipan → jadi draf menunggu persetujuan", "201 PENDING", "Matriks peran × aksi", "staf.feb"), staffIns.status === 201 && staffIns.json?.archive?.status === "PENDING", `${short(staffIns)} ${staffIns.json?.archive?.status ?? ""}`, staffIns.ms);
 });
 
 // ───────────────────────── D. Penanda tangan (tabel keputusan) ─────────────────────────
@@ -489,7 +498,8 @@ await tc("DSP", DS("", ""), async () => {
   const dupe = await mk(u.bau, { direction: "INCOMING", manualNumber: num, externalSender: "Dinas Pendidikan Uji" });
   rec("INC-04", DS("Mencatat surat masuk dengan nomor yang sama dua kali", "409 + pesan ramah", "admin.bau", "Partisi ekuivalen (tidak valid)", "KF-09"), dupe.status === 409, short(dupe), dupe.ms);
   const stIn = await mk(u.staf, { unitId: U.FEB.id, direction: "INCOMING", manualNumber: `UJI/IN/S/${Date.now()}`, externalSender: "Instansi" });
-  rec("INC-05", DS("Staf mencatat surat masuk (panduan: staf tidak boleh)", "403", "staf.feb", "Matriks peran × aksi", "KF-09"), stIn.status === 403, `${short(stIn)} ${stIn.json?.archive?.status ?? ""}`, stIn.ms);
+  // Keputusan 12-12-2026: staf boleh mencatat surat masuk sebagai DRAF.
+  rec("INC-05", DS("Staf mencatat surat masuk → jadi draf menunggu persetujuan", "201 PENDING", "staf.feb", "Matriks peran × aksi", "KF-09"), stIn.status === 201 && stIn.json?.archive?.status === "PENDING", `${short(stIn)} ${stIn.json?.archive?.status ?? ""}`, stIn.ms);
   const id = inc.json.archive.id;
   const p = `/api/archives/${id}/dispositions`;
   const short3 = await u.bau.post(p, { toUnitId: U.FEB.id, instructions: "ok" });

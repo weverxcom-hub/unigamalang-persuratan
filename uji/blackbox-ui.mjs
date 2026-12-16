@@ -8,6 +8,10 @@ const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
 
 const BASE = (process.env.PERSURATAN_DEMO_URL || "").replace(/\/$/, "");
 const PW = process.env.PERSURATAN_DEMO_PASSWORD;
+// Akun latihan (admin.*@, staf.*@) memakai sandi latihan bersama sejak 16-12-2026;
+// superadmin@ tetap PERSURATAN_DEMO_PASSWORD. Tanpa sandi latihan, semua akun memakai PW.
+const PW_LATIHAN = process.env.PERSURATAN_LATIHAN_PASSWORD || PW;
+const sandiUntuk = (email) => (/^superadmin(@|$)/.test(String(email)) ? PW : PW_LATIHAN);
 if (!BASE.includes("persuratan-demo") || !PW) {
   console.error("Refusing to run: demo URL and password required.");
   process.exit(2);
@@ -38,7 +42,7 @@ async function session(email, viewport = { width: 1366, height: 860 }) {
   if (email) {
     await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
     await page.fill('input[type="email"]', email);
-    await page.fill('input[type="password"]', PW);
+    await page.fill('input[type="password"]', sandiUntuk(email));
     await Promise.all([page.waitForURL(/\/dashboard/, { timeout: 20000 }), page.click('button[type="submit"]')]);
   }
   return { ctx, page, errors };
