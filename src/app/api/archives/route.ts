@@ -3,7 +3,8 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { jakartaYearRange } from "@/lib/timezone";
+import { getJakartaParts, jakartaYearRange } from "@/lib/timezone";
+import { checkInsertNumber } from "@/lib/insert-number";
 import { allocateNextNumber } from "@/lib/numbering";
 import { SIGNERS, validateSigner } from "@/lib/signer";
 import { draftPlaceholderNumber } from "@/lib/draft-number";
@@ -390,6 +391,31 @@ async function postImpl(req: Request) {
   }
 
   // Tembusan (CC): hanya surat keluar, unit harus aktif.
+  // Surat sisipan: the number must follow the unit's own format for the
+  // letter's month/year and insert after a number that was already issued,
+  // otherwise it could later collide with an automatic number (T1).
+  if (input.direction !== "INCOMING" && input.isInsert && input.manualNumber?.trim()) {
+    const when = input.date ? new Date(input.date) : new Date();
+    const { year, month } = getJakartaParts(Number.isNaN(when.getTime()) ? new Date() : when);
+    const seqRow = await prisma.numberingSequence.findUnique({
+      where: { unitId_letterTypeId_year: { unitId: unit.id, letterTypeId: letterType.id, year } },
+      select: { last: true },
+    });
+    const check = checkInsertNumber({
+      number: input.manualNumber,
+      template: unit.formatTemplate,
+      unitCode: unit.code,
+      signer,
+      letterTypeCode: letterType.code,
+      month,
+      year,
+      lastIssued: seqRow?.last ?? 0,
+    });
+    if (!check.ok) {
+      return NextResponse.json({ error: check.error }, { status: 400 });
+    }
+  }
+
   const ccUnitIds =
     input.direction === "OUTGOING" ? normaliseCcUnitIds(input.ccUnitIds, unit.id) : [];
   if (ccUnitIds.length > 0) {
