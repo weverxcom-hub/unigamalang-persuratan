@@ -304,11 +304,15 @@ await tc("NUM-22", NUM("", "", ""), async () => {
   rec("NUM-22", NUM("", "Surat sisipan n.1 tidak memajukan nomor urut", "201 sisipan; nomor biasa berikutnya = n+1", "Transisi status (penghitung)"), ins.status === 201 && seqOf(next.json?.archive?.number) === seqOf(n) + 1, `${n} → sisipan ${ins.json?.archive?.number ?? ins.json?.error} → ${next.json?.archive?.number}`);
   const noReason = await mk(u.bau, { isInsert: true, manualNumber: `${seqOf(n)}.2/${parts.slice(1).join("/")}`, insertReason: "abc" });
   rec("NUM-23", NUM("", "Sisipan dengan alasan 3 karakter", "400", "Nilai batas"), noReason.status === 400, short(noReason), noReason.ms);
-  const dup = await mk(u.bau, { isInsert: true, manualNumber: n, insertReason: "Uji nomor kembar" });
-  rec("NUM-24", NUM("", "Sisipan memakai nomor yang sudah ada", "409 (nomor unik)", "Partisi ekuivalen (tidak valid)"), dup.status === 409, short(dup), dup.ms);
+  const dup = await mk(u.bau, { isInsert: true, manualNumber: ins.json?.archive?.number, insertReason: "Uji nomor kembar" });
+  rec("NUM-24", NUM("", "Sisipan memakai nomor sisipan yang sudah ada", "409 (nomor unik)", "Partisi ekuivalen (tidak valid)"), dup.status === 409, short(dup), dup.ms);
+  // Sejak 19-12-2026 (T1): sisipan wajib <nomor sudah keluar>.<angka|huruf>; angka biasa ditolak
+  // karena bisa bentrok dengan nomor otomatis dan memacetkan urutan.
+  const plain = await mk(u.bau, { isInsert: true, manualNumber: n, insertReason: "Uji sisipan angka biasa" });
+  rec("NUM-27", NUM("", "Sisipan berupa angka biasa (bukan n.1)", "400", "Partisi ekuivalen (tidak valid)"), plain.status === 400, short(plain), plain.ms);
   const noIns = await mk(u.bau, { manualNumber: `999/EKS/111/UNIGA/XII/2026` });
   rec("NUM-25", NUM("", "Nomor manual surat keluar tanpa tanda sisipan", "400", "Uji negatif"), noIns.status === 400, short(noIns), noIns.ms);
-  const staffIns = await mk(u.staf, { unitId: U.FEB.id, isInsert: true, manualNumber: `${900 + Math.floor(Math.random() * 99000)}.1/EKS/FEB/UNIGA/XII/2026`, insertReason: "Uji staf sisipan" });
+  const staffIns = await mk(u.staf, { unitId: U.FEB.id, isInsert: true, manualNumber: `1.${100 + Math.floor(Math.random() * 99000)}/EKS/FEB/UNIGA/XII/2026`, insertReason: "Uji staf sisipan" });
   // Keputusan 12-12-2026: staf boleh mengajukan sisipan sebagai DRAF (berlaku setelah disetujui Admin Unit).
   rec("NUM-26", NUM("", "Staf mengajukan surat sisipan → jadi draf menunggu persetujuan", "201 PENDING", "Matriks peran × aksi", "staf.feb"), staffIns.status === 201 && staffIns.json?.archive?.status === "PENDING", `${short(staffIns)} ${staffIns.json?.archive?.status ?? ""}`, staffIns.ms);
 });
