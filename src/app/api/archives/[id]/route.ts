@@ -3,8 +3,8 @@ import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
-import { deleteFromBlob } from "@/lib/blob";
-import { deleteFile as deleteGdriveFile } from "@/lib/gdrive";
+import { Prisma } from "@prisma/client";
+import { deleteDecision } from "@/lib/archive-delete";
 import { fireWebhook } from "@/lib/webhook";
 import { runAfter } from "@/lib/after";
 import { notifyInternalRecipients } from "@/lib/delivery-notify";
@@ -265,6 +265,14 @@ export async function PATCH(req: Request, { params: paramsPromise }: { params: P
         { status: 409 }
       );
     }
+    // A draft's manual number (sisipan / surat masuk) that another archive
+    // took in the meantime.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return NextResponse.json(
+        { error: `Nomor "${archive.number}" sudah dipakai surat lain. Tolak draf ini dan minta staf mengajukan dengan nomor sisipan lain.` },
+        { status: 409 }
+      );
+    }
     // Log full detail server-side only. Echoing e.message (audit M4) can leak
     // Prisma internals — constraint/table names, or DB host:port on a
     // connection error — to the client, the same class of leak the POST
@@ -278,8 +286,8 @@ export async function PATCH(req: Request, { params: paramsPromise }: { params: P
 }
 
 /**
- * Soft-delete. Archives are never hard-deleted; we set `deletedAt` and the Blob
- * file (if any) is removed from storage for GDPR-style cleanup.
+ * Soft-delete. Archives are never hard-deleted; we set `deletedAt`. Who may
+ * delete what: src/lib/archive-delete.ts. Proof files are kept.
  */
 export async function DELETE(req: Request, { params: paramsPromise }: { params: Promise<{ id: string }> }) {
   const params = await paramsPromise;
@@ -292,18 +300,13 @@ export async function DELETE(req: Request, { params: paramsPromise }: { params: 
     return NextResponse.json({ error: "Arsip sudah dihapus" }, { status: 409 });
   }
 
-  const canDelete =
-    session.role === "SUPER_ADMIN" ||
-    (session.role === "ADMIN_UNIT" && session.unitId === archive.unitId) ||
-    (session.role === "USER" &&
-      archive.createdById === session.userId &&
-      (archive.status === "PENDING" || archive.status === "PENDING_PROOF"));
-  if (!canDelete) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
+  const decision = deleteDecision(session, archive);
+  if (!decision.ok) return NextResponse.json({ error: decision.error }, { status: decision.status });
 
   await prisma.$transaction(async (tx) => {
     await tx.archive.update({
       where: { id: archive.id },
-      data: { deletedAt: new Date(), fileDataUrl: null },
+      data: { deletedAt: new Date() },
     });
     await audit(
       {
@@ -313,7 +316,15 @@ export async function DELETE(req: Request, { params: paramsPromise }: { params: 
         targetType: "Archive",
         targetId: archive.id,
         archiveId: archive.id,
-        metadata: { number: archive.number, status: archive.status },
+        // The proof file is kept (never deleted with the record); its id is
+        // logged so it can be found again.
+        metadata: {
+          number: archive.number,
+          status: archive.status,
+          direction: archive.direction,
+          gdriveFileId: archive.gdriveFileId,
+          blobPathname: archive.blobPathname,
+        },
         ip: clientIp(req),
         userAgent: req.headers.get("user-agent"),
       },
@@ -321,22 +332,9 @@ export async function DELETE(req: Request, { params: paramsPromise }: { params: 
     );
   });
 
-  // Best-effort storage cleanup. Failures here MUST NOT bubble up as a 500;
-  // the DB soft-delete already committed and the user expects success.
-  if (archive.blobPathname) {
-    try {
-      await deleteFromBlob(archive.blobPathname);
-    } catch (e) {
-      console.warn("[/api/archives/[id]] failed to delete blob", archive.blobPathname, e);
-    }
-  }
-  if (archive.gdriveFileId) {
-    try {
-      await deleteGdriveFile(archive.gdriveFileId);
-    } catch (e) {
-      console.warn("[/api/archives/[id]] failed to delete gdrive file", archive.gdriveFileId, e);
-    }
-  }
+  // The proof file in Drive/Blob is deliberately NOT deleted (audit
+  // 19-12-2026, T2): a soft-deleted record can be restored, a deleted file
+  // cannot. Drive files stay private and are named after the letter number.
 
   return NextResponse.json({ ok: true });
 }

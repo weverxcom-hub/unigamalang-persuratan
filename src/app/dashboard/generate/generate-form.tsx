@@ -260,8 +260,9 @@ export function GenerateForm({
         setError("Nomor sisipan wajib diisi (mis. 024.1 atau 024.A).");
         return;
       }
-      if (!/^[0-9]/.test(trimmed)) {
-        setError("Nomor sisipan harus diawali angka.");
+      // Same shape the server enforces (src/lib/insert-number.ts).
+      if (!/^\d+\.([0-9]+|[A-Za-z])$/.test(trimmed)) {
+        setError("Nomor sisipan harus nomor yang sudah keluar + titik + angka/huruf, mis. 36.1 atau 24.A.");
         return;
       }
       if (insertReason.trim().length < 5) {
