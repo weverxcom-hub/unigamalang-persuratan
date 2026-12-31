@@ -76,7 +76,13 @@ Tahun pada nomor mengikuti tanggal hari ini, jadi demo bulan Desember menampilka
 
 Setelah menekan Terapkan, daftar unit dan jenis surat di beberapa halaman bisa tertinggal sampai dua menit karena tersimpan di cache peramban. Muat ulang halaman bila unit baru belum muncul.
 
-## Go-live (bila format disetujui)
+## Status produksi (31 Des 2026) — baca dulu
+
+- **Aturan 2027 SUDAH diterapkan di produksi pada 11 Des 2026** (untuk masa simulasi; `NumberingPolicy.appliedAt`). **Jangan tekan *Terapkan* lagi.** Langkah "Go-live" di bawah adalah catatan riwayat.
+- Per 30 Des belum ada `NumberingSequence` maupun nomor tahun 2027, jadi pada 1 Januari 2027 nomor urut otomatis mulai dari 1.
+- Rollout: Tahap I mulai 4 Jan 2027 hanya BAU (unit `UNIGA` untuk SK/SE/MoU/PKS Rektor dan `111`); unit lain menomori manual dengan format yang sama dan bergabung bergelombang mulai Februari. Saat bergabung, Super Admin melanjutkan penghitung dari nomor terakhir buku agenda per jenis surat (*Atur No.*).
+
+## Go-live (riwayat — sudah dilakukan lebih awal, 11 Des 2026)
 
 1 Januari 2027 jatuh pada hari Jumat; hari kerja pertama Senin 4 Januari. Lakukan antara 1 dan 3 Januari, sebelum ada nomor 2027 yang terbit.
 
