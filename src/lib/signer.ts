@@ -47,6 +47,29 @@ export function isRektorRootOnlyType(letterTypeCode: string): boolean {
   return REKTOR_ROOT_ONLY.test(letterTypeCode);
 }
 
+/** The Rektor's own unit: its code IS the signer. */
+export const REKTOR_UNIT_CODE = "UNIGA";
+
+/**
+ * Null when an OUTGOING letter of this type may be numbered in `unit`,
+ * otherwise the Indonesian message to show (audit 31-12-2026, A2).
+ *
+ * Under the 2027 rule the Rektor's unit only numbers SK, SE, MOU and PKS.
+ * Every other letter the Rektor signs carries the preparing unit plus `.0`
+ * (`2/EKS/111.0/UNIGA/I/2027`). Nothing enforced this, and December letters
+ * went out as `27/INT/UNIGA`. Incoming letters keep the sender's number, so
+ * callers must not apply this to them. Units still on a pre-2027 template
+ * (`[NO]`) are left alone.
+ */
+export function validateRektorUnitType(unit: UnitLike, letterTypeCode: string): string | null {
+  if (unit.code !== REKTOR_UNIT_CODE || !/\[SEQ\]/i.test(unit.formatTemplate ?? "")) return null;
+  if (isRektorRootOnlyType(letterTypeCode)) return null;
+  return (
+    "Unit UNIGA hanya untuk SK, SE, MOU, dan PKS yang ditandatangani Rektor. " +
+    "Untuk surat lain, pilih unit yang menyiapkan surat (mis. 111 BAU), lalu Ditandatangani oleh: Rektor (111.0)."
+  );
+}
+
 interface UnitLike {
   code: string;
   formatTemplate: string | null | undefined;

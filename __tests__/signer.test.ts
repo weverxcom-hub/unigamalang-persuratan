@@ -5,6 +5,7 @@ import {
   signerOptions,
   signerUnitCode,
   unitAcceptsSigner,
+  validateRektorUnitType,
   validateSigner,
 } from "@/lib/signer";
 
@@ -69,5 +70,30 @@ describe("aturan titik penandatangan", () => {
     expect(validateSigner(bau, "PKS-MT", "WR2")).toBeNull();
     expect(validateSigner(bau, "EKS", "REKTOR")).toBeNull();
     expect(validateSigner(bau, "SKT", "UNIT")).toBeNull();
+  });
+});
+
+describe("validateRektorUnitType (audit 31-12-2026, A2)", () => {
+  const rektor = unit2027("UNIGA");
+
+  it("lets the Rektor's unit number SK, SE, MOU and PKS", () => {
+    for (const code of ["SK", "SE", "MOU-TD", "MOU-KK", "PKS-TD", "PKS-KK", "PKS-MT"]) {
+      expect(validateRektorUnitType(rektor, code), code).toBeNull();
+    }
+  });
+
+  it("refuses every other type and points to 111.0", () => {
+    for (const code of ["INT", "EKS", "ST", "SKT", "SKU", "SP", "SPG", "BA"]) {
+      expect(validateRektorUnitType(rektor, code), code).toMatch(/111\.0/);
+    }
+  });
+
+  it("does not touch other units, Yayasan, or a pre-2027 template", () => {
+    for (const unit of ["111", "101", "FEB", "011", "YAS"]) {
+      expect(validateRektorUnitType(unit2027(unit), "INT"), unit).toBeNull();
+    }
+    expect(
+      validateRektorUnitType({ code: "UNIGA", formatTemplate: "[NO]/[TYPE_CODE]/[UNIT_CODE]/[ROMAN_MONTH]/[YEAR]" }, "INT")
+    ).toBeNull();
   });
 });
