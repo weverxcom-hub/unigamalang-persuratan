@@ -5,9 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
 import { runAfter } from "@/lib/after";
 import { notifyInternalRecipients } from "@/lib/delivery-notify";
-import { deleteFromBlob } from "@/lib/blob";
 import {
-  deleteFile as deleteGdriveFile,
   isUploadedBy,
   renameFile as renameGdriveFile,
 } from "@/lib/gdrive";
@@ -132,6 +130,14 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
       { status: 409 }
     );
   }
+  // Replacing the proof of an issued letter changes the official record:
+  // only the unit's admin or a Super Admin may do it (audit 19-12-2026, T3).
+  if (archive.status === "ISSUED" && session.role === "USER") {
+    return NextResponse.json(
+      { error: "Bukti surat yang sudah Terbit hanya dapat diganti Admin Unit." },
+      { status: 403 }
+    );
+  }
 
   // Storage-identifier ownership check (mirrors /api/archives POST). Without
   // this, a hostile caller could attach another archive's blobPathname /
@@ -250,6 +256,11 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
           // race-loss is debuggable post-hoc.
           statusFlippedToIssued: flip.count > 0,
           finalStatus: u.status,
+          // Previous proof kept in storage (renamed "DIGANTI …"), never deleted.
+          replacedGdriveFileId:
+            previousGdriveFileId && previousGdriveFileId !== newGdriveFileId ? previousGdriveFileId : null,
+          replacedBlobPathname:
+            previousBlobPathname && previousBlobPathname !== newBlobPathname ? previousBlobPathname : null,
         },
         ip: clientIp(req),
         userAgent: req.headers.get("user-agent"),
@@ -266,23 +277,15 @@ export async function POST(req: Request, { params: paramsPromise }: { params: Pr
     return u;
   });
 
-  // Best-effort cleanup of orphaned storage objects, after the DB commit.
-  if (previousBlobPathname && previousBlobPathname !== newBlobPathname) {
-    try {
-      await deleteFromBlob(previousBlobPathname);
-    } catch (e) {
-      console.warn("[/api/archives/[id]/proof] failed to delete old blob", previousBlobPathname, e);
-    }
-  }
+  // The previous proof is KEPT (audit 19-12-2026, T3): it is the record of
+  // what was filed before. Mark the old Drive file so it is not mistaken for
+  // the current one. Best-effort; never fails the upload.
   if (previousGdriveFileId && previousGdriveFileId !== newGdriveFileId) {
     try {
-      await deleteGdriveFile(previousGdriveFileId);
+      const stamp = new Date().toISOString().slice(0, 10);
+      await renameGdriveFile(previousGdriveFileId, `DIGANTI ${stamp} - ${archive.fileName ?? archive.number}`);
     } catch (e) {
-      console.warn(
-        "[/api/archives/[id]/proof] failed to delete old gdrive file",
-        previousGdriveFileId,
-        e
-      );
+      console.warn("[/api/archives/[id]/proof] failed to mark old gdrive file", previousGdriveFileId, e);
     }
   }
 

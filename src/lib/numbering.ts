@@ -4,6 +4,9 @@ import { getJakartaParts } from "./timezone";
 import type { Prisma } from "@prisma/client";
 import { signerUnitCode, unitAcceptsSigner, type Signer } from "./signer";
 
+/** How many already-taken numbers allocateNextNumber skips before giving up. */
+export const MAX_SKIPPED_NUMBERS = 50;
+
 export interface GeneratedNumber {
   number: string;
   sequenceNumber: number;
@@ -57,22 +60,44 @@ export async function allocateNextNumber(
     // the prior year's sequence instead of resetting to 001.
     const { year, month } = getJakartaParts();
 
-    // Atomic increment: either create (last=1) or bump existing row by 1.
-    const seq = await c.numberingSequence.upsert({
-      where: { unitId_letterTypeId_year: { unitId, letterTypeId, year } },
-      create: { unitId, letterTypeId, year, last: 1 },
-      update: { last: { increment: 1 } },
-    });
-    const sequence = seq.last;
-
-    return {
-      number: renderFormat(unit.formatTemplate, {
+    const render = (sequence: number) =>
+      renderFormat(unit.formatTemplate, {
         sequence,
         unitCode: signerUnitCode(unit.code, signer),
         letterTypeCode: letterType.code,
         month,
         year,
-      }),
+      });
+
+    // Atomic increment: either create (last=1) or bump existing row by 1.
+    let seq = await c.numberingSequence.upsert({
+      where: { unitId_letterTypeId_year: { unitId, letterTypeId, year } },
+      create: { unitId, letterTypeId, year, last: 1 },
+      update: { last: { increment: 1 } },
+    });
+    let number = render(seq.last);
+
+    // A manual number (sisipan typed as a plain integer, an incoming letter
+    // that happens to use our format) may already occupy the next automatic
+    // number. Creating it would hit the unique index, roll the whole
+    // transaction back — counter included — and every later attempt would
+    // land on the same number: the counter would be stuck for good (audit
+    // 19-12-2026, T1). Skip numbers that are already taken instead.
+    for (let skipped = 0; await c.archive.findUnique({ where: { number }, select: { id: true } }); skipped++) {
+      if (skipped >= MAX_SKIPPED_NUMBERS) {
+        throw new Error("Terlalu banyak nomor berikutnya sudah terpakai. Hubungi Super Admin (menu Atur No.).");
+      }
+      console.warn(`[numbering] ${number} already used by another archive — skipping`);
+      seq = await c.numberingSequence.update({
+        where: { unitId_letterTypeId_year: { unitId, letterTypeId, year } },
+        data: { last: { increment: 1 } },
+      });
+      number = render(seq.last);
+    }
+    const sequence = seq.last;
+
+    return {
+      number,
       sequenceNumber: sequence,
       year,
       month,
@@ -108,16 +133,28 @@ export async function previewNextNumber(
   if (!letterType || letterType.deletedAt) return null;
 
   const { year, month } = getJakartaParts();
-  const sequence = (seq?.last ?? 0) + 1;
-
-  return {
-    number: renderFormat(unit.formatTemplate, {
+  const render = (sequence: number) =>
+    renderFormat(unit.formatTemplate, {
       sequence,
       unitCode: unit.code,
       letterTypeCode: letterType.code,
       month,
       year,
-    }),
+    });
+  // Mirror allocateNextNumber: numbers already taken by a manual archive
+  // are skipped, so the preview shows what will really be issued.
+  let sequence = (seq?.last ?? 0) + 1;
+  for (
+    let skipped = 0;
+    skipped < MAX_SKIPPED_NUMBERS &&
+    (await prisma.archive.findUnique({ where: { number: render(sequence) }, select: { id: true } }));
+    skipped++
+  ) {
+    sequence++;
+  }
+
+  return {
+    number: render(sequence),
     sequenceNumber: sequence,
     year,
     month,

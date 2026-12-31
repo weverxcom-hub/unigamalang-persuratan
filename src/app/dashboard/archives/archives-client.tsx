@@ -30,6 +30,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatDate } from "@/lib/utils";
+import { canDelete } from "@/lib/archive-delete";
 import { displayArchiveNumber } from "@/lib/draft-number";
 import { jakartaDateString } from "@/lib/timezone";
 import Link from "next/link";
@@ -244,6 +245,10 @@ export function ArchivesClient({
     setDeliveryFilter("__all");
     setPage(1);
   }
+
+  // Same rule as DELETE /api/archives/[id] (src/lib/archive-delete.ts).
+  const mayDelete = (a: ArchiveListItem) =>
+    canDelete({ role, userId: sessionUserId, unitId: sessionUnitId }, a);
 
   async function onDeleteConfirmed(id: string) {
     const res = await fetch(`/api/archives/${id}`, { method: "DELETE" });
@@ -605,14 +610,16 @@ export function ArchivesClient({
                         {a.isPublic ? "Publik" : "Tidak publik"}
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => setDeleteTarget(a.id)}
-                      aria-label="Hapus arsip"
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    {mayDelete(a) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setDeleteTarget(a.id)}
+                        aria-label="Hapus arsip"
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))
@@ -800,7 +807,7 @@ export function ArchivesClient({
                               {a.isPublic ? <Globe className="h-4 w-4 text-primary" /> : <GlobeLock className="h-4 w-4" />}
                             </Button>
                           )}
-                          {(role === "SUPER_ADMIN" || a.unitId === sessionUnitId) && (
+                          {mayDelete(a) && (
                             <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(a.id)} aria-label="Hapus arsip">
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
@@ -887,7 +894,7 @@ export function ArchivesClient({
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title="Hapus Arsip"
-        description="Hapus arsip ini? Tindakan ini menggunakan soft-delete dan data masih dapat dipulihkan oleh Super Admin."
+        description="Hapus arsip ini dari daftar? Data dan berkas buktinya tetap disimpan (tidak dihapus permanen) dan tercatat di Audit Log; pemulihan hanya melalui pengelola sistem. Untuk nomor surat keluar yang tidak jadi dipakai, gunakan Batalkan nomor (VOID)."
         confirmLabel="Ya, Hapus"
         variant="destructive"
         onConfirm={() => deleteTarget && onDeleteConfirmed(deleteTarget)}

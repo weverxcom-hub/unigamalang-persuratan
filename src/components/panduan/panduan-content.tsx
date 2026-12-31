@@ -564,6 +564,7 @@ export function PanduanContent({ role, policy, inApp }: PanduanProps) {
         <ul className="list-disc space-y-1 pl-5">
           <li>Di Buat Nomor Surat, centang <strong>Buat Surat Sisipan</strong>.</li>
           <li>Isi angka sisipan, misalnya <code>36.1</code> untuk surat yang disisipkan setelah nomor 36. Bagian lain nomor diisi sistem.</li>
+          <li>Angka sisipan selalu <strong>nomor yang sudah keluar + titik + angka/huruf</strong> (<code>36.1</code>, <code>24.A</code>). Angka tanpa titik (<code>37</code>) atau nomor yang belum keluar ditolak sistem, karena akan bentrok dengan nomor otomatis.</li>
           <li>Isi <strong>Tanggal Surat</strong> sebenarnya (bulan pada nomor mengikuti tanggal ini) dan <strong>Alasan Sisipan</strong> (minimal 5 karakter).</li>
           <li>Sisipan tidak memajukan nomor urut biasa dan tercatat permanen di Audit Log. Pakai hanya bila benar-benar perlu.</li>
         </ul>
