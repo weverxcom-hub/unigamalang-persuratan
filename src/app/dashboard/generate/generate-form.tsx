@@ -23,6 +23,8 @@ import {
   SIGNER_SUFFIX,
   signerOptions,
   signerUnitCode,
+  REKTOR_UNIT_CODE,
+  validateRektorUnitType,
   validateSigner,
   type Signer,
 } from "@/lib/signer";
@@ -129,7 +131,10 @@ export function GenerateForm({
   const visibleLetterTypes = useMemo<LetterTypeOption[]>(() => {
     const allowed = new Set(selectedUnit?.allowedLetterTypeIds ?? []);
     return letterTypes.filter(
-      (lt) => (lt.scope ?? "GLOBAL") === "GLOBAL" || allowed.has(lt.id)
+      (lt) =>
+        ((lt.scope ?? "GLOBAL") === "GLOBAL" || allowed.has(lt.id)) &&
+        // The Rektor's unit only numbers SK, SE, MOU and PKS (same rule as the API).
+        (!selectedUnit || validateRektorUnitType(selectedUnit, lt.code) === null)
     );
   }, [letterTypes, selectedUnit]);
 
@@ -583,6 +588,12 @@ export function GenerateForm({
             ))}
           </SelectContent>
         </Select>
+        {selectedUnit?.code === REKTOR_UNIT_CODE && visibleLetterTypes.length < letterTypes.length && (
+          <p className="text-xs text-muted-foreground">
+            Unit UNIGA hanya untuk SK, SE, MOU, dan PKS Rektor. Surat lain yang ditandatangani Rektor
+            memakai unit yang menyiapkan, mis. 111 dengan pilihan Rektor (111.0).
+          </p>
+        )}
       </div>
 
       {availableSigners.length > 1 && (

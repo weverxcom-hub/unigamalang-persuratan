@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getJakartaParts, jakartaYearRange } from "@/lib/timezone";
 import { checkInsertNumber } from "@/lib/insert-number";
 import { allocateNextNumber } from "@/lib/numbering";
-import { SIGNERS, validateSigner } from "@/lib/signer";
+import { SIGNERS, validateRektorUnitType, validateSigner } from "@/lib/signer";
 import { draftPlaceholderNumber } from "@/lib/draft-number";
 import { audit } from "@/lib/audit";
 import { fireWebhook } from "@/lib/webhook";
@@ -385,7 +385,9 @@ async function postImpl(req: Request) {
 
   // Signer suffix (111.0 / 111.1 / 111.2): outgoing letters only.
   const signer = input.direction === "OUTGOING" ? input.signer : "UNIT";
-  const signerError = validateSigner(unit, letterType.code, signer);
+  const signerError =
+    (input.direction === "OUTGOING" ? validateRektorUnitType(unit, letterType.code) : null) ??
+    validateSigner(unit, letterType.code, signer);
   if (signerError) {
     return NextResponse.json({ error: signerError }, { status: 400 });
   }
